@@ -1,0 +1,16 @@
+{'state': 'Downloading', 'done': 0, 'total': 1048576, 'peers': 0, 'seeds': 0, 'uploaded': 0, 'received': 0, 'stalled': False, 'down': 0, 'up': 0}
+{'state': 'Downloading', 'done': 0, 'total': 1048576, 'peers': 1, 'seeds': 0, 'uploaded': 0, 'received': 0, 'stalled': False, 'down': 0, 'up': 0}
+{'state': 'Downloading', 'done': 0, 'total': 1048576, 'peers': 1, 'seeds': 0, 'uploaded': 0, 'received': 0, 'stalled': False, 'down': 0, 'up': 0}
+{'state': 'Downloading', 'done': 473, 'total': 1048576, 'peers': 1, 'seeds': 1, 'uploaded': 0, 'received': 473, 'stalled': False, 'down': 0, 'up': 0}
+{'state': 'Paused'}
+{'state': 'Seeding', 'done': 1048576, 'total': 1048576, 'peers': 0, 'seeds': 0, 'uploaded': 0, 'received': 1048576, 'stalled': False, 'down': 0, 'up': 0}
+{'state': 'Complete', 'done': 1048576, 'total': 1048576, 'peers': 0, 'seeds': 0, 'uploaded': 0, 'received': 1048576, 'stalled': False, 'down': 0, 'up': 0}
+PASS torrent 59254fafdcc33a572ffce8b8407531cf06664e208bcd26d69be46b001dcb0fb6
+PASS reopened torrent rechecked without overwriting selected file
+{'state': 'Downloading', 'done': 0, 'total': 1048576, 'peers': 1, 'seeds': 1, 'uploaded': 0, 'received': 0, 'stalled': False, 'down': 0, 'up': 0}
+{'state': 'Downloading', 'done': 0, 'total': 1048576, 'peers': 1, 'seeds': 1, 'uploaded': 0, 'received': 0, 'stalled': False, 'down': 0, 'up': 0}
+{'state': 'Downloading', 'done': 329, 'total': 1048576, 'peers': 1, 'seeds': 1, 'uploaded': 0, 'received': 329, 'stalled': False, 'down': 0, 'up': 0}
+{'state': 'Paused'}
+{'state': 'Seeding', 'done': 1048576, 'total': 1048576, 'peers': 0, 'seeds': 0, 'uploaded': 0, 'received': 1048576, 'stalled': False, 'down': 0, 'up': 0}
+{'state': 'Complete', 'done': 1048576, 'total': 1048576, 'peers': 0, 'seeds': 0, 'uploaded': 0, 'received': 1048576, 'stalled': False, 'down': 0, 'up': 0}
+PASS magnet c18d66c112bc7b072c36f94a12c35f91d8ca37a1690793a55b7a871c73ff34db

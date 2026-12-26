@@ -1,0 +1,12 @@
+Chromium extension ID pkploeffgkkchjdplfbpfjeofpokpaek
+PASS native message framing, routing, rejection, registration
+PASS simulated browser events Chromium
+PASS simulated browser events Firefox
+PASS simulated browser events Safari
+rendered ↓
+Download · Grabbit {'x': 682.109375, 'y': 44, 'width': 157.890625, 'height': 34}
+PASS 2s delay and fade to 15%
+PASS hover and 2s leave delay
+PASS click and copy
+PASS navigation
+PASS popup

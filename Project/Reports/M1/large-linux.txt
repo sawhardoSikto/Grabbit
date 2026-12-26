@@ -1,0 +1,15 @@
+fixture bytes 10737483776 sha256 69292c4a01cb50266eb5a1392828fabf7e24508f2dbbcba69c2d576837ac1e92
+connecting  0/? bytes  0.00 MB/s
+bytes 0 rss_KiB 36388
+bytes 1076322816 rss_KiB 94084
+bytes 2151956174 rss_KiB 96136
+bytes 3233551872 rss_KiB 96320
+bytes 4300212736 rss_KiB 96484
+bytes 5375588758 rss_KiB 96736
+bytes 6456937872 rss_KiB 98880
+bytes 7532989440 rss_KiB 98672
+bytes 8641218436 rss_KiB 98672
+bytes 9680962471 rss_KiB 100396
+verifying  10737483776/10737483776 bytes  0.00 MB/s
+complete  10737483776/10737483776 bytes  0.00 MB/s
+verified, peak sampled RSS KiB 108624 seconds 152.93

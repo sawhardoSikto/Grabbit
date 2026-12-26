@@ -1,0 +1,35 @@
+{
+  "name": "Grabbit Link Sender",
+  "description": "Show a Download button on supported video pages and send a link for review in Grabbit on your Mac.",
+  "manifest_version": 3,
+  "version": "0.8.3",
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "nativeMessaging"
+  ],
+  "action": {
+    "default_title": "Open Grabbit or copy link",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzQuUBg8327DvQrKUmA0zfD5Wpa5OYrUGFUoOsNrGD7jEsOYw5pOEptSrK5SwS5Pf59LeBrNaps5r7q0pf0ZtZA2nxGIOruDt+NNEfqFRXEEijyDROZOY6Gs0gr3g8g8JqwE7vJMa5VaMsyBCuWMRqxThybLbDSqUCVwDR24EwOI9pxoGaXpi4+5D4g4qS23Qxt3Xct5716lFPAFhnBxMA5plFkvIpcQ50uE4O2oD/wo/ZHf4v+4X9TOYDLkKVAg0fwoe6YjpE65DEBTjXmilFigXvpnt4R1ShfOBKhR0trhuqtrkP2xj2C9Sg6yT8/e31PC2PDhy1NmJEgcOtSYl3QIDAQAB",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://www.facebook.com/*",
+        "https://m.facebook.com/*",
+        "https://vimeo.com/*"
+      ],
+      "js": [
+        "links.js",
+        "button.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

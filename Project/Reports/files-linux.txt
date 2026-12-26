@@ -1,0 +1,29 @@
+PASS preview and UTF-8 filename
+PASS ok • byte equality
+PASS plain • byte equality
+PASS unknown • byte equality
+PASS weak • byte equality
+PASS date • byte equality
+PASS empty • byte equality
+PASS redirect • byte equality
+PASS drop • byte equality
+PASS Retry-After 429
+PASS Retry-After 503
+PASS refusal • bad
+PASS refusal • change
+PASS refusal • ignored
+PASS refusal • html
+PASS refusal • login
+PASS refusal • hls
+PASS credentials and cross-origin stripping
+PASS MD5 compatibility, mismatched SHA-256 blocked
+PASS collision and symlink protection
+PASS live tail reassignment on a slow range
+PASS shared rate limit
+PASS durable pause/kill at offset 458752
+PASS durable pause/kill at offset 1327104
+PASS durable pause/kill at offset 2195456
+PASS resumed three interruptions, exact source SHA-256 3aed0fdb9c9551a90256573f8285a43a7d4bc847a2df368411d75dcc4c31c4a0
+PASS changed ETag requires restart consent
+PASS fresh link, saved SHA-256, secret excluded from store
+28 integration checks passed

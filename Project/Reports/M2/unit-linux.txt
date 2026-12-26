@@ -1,0 +1,48 @@
+Test Suite 'All tests' started at 2026-12-25 21:00:37.433
+Test Suite 'Debug-linux-x86_64.xctest' started at 2026-12-25 21:00:37.439
+Test Suite 'CheckpointTests' started at 2026-12-25 21:00:37.439
+Test Case 'CheckpointTests.testGap' started at 2026-12-25 21:00:37.439
+Test Case 'CheckpointTests.testGap' passed (0.003 seconds)
+Test Case 'CheckpointTests.testOverlap' started at 2026-12-25 21:00:37.443
+Test Case 'CheckpointTests.testOverlap' passed (0.0 seconds)
+Test Case 'CheckpointTests.testRetryAfter' started at 2026-12-25 21:00:37.443
+Test Case 'CheckpointTests.testRetryAfter' passed (0.003 seconds)
+Test Case 'CheckpointTests.testSplitProgress' started at 2026-12-25 21:00:37.446
+Test Case 'CheckpointTests.testSplitProgress' passed (0.0 seconds)
+Test Case 'CheckpointTests.testTruncatedFile' started at 2026-12-25 21:00:37.446
+Test Case 'CheckpointTests.testTruncatedFile' passed (0.0 seconds)
+Test Suite 'CheckpointTests' passed at 2026-12-25 21:00:37.447
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.007 (0.007) seconds
+Test Suite 'ValidationTests' started at 2026-12-25 21:00:37.447
+Test Case 'ValidationTests.testID' started at 2026-12-25 21:00:37.447
+Test Case 'ValidationTests.testID' passed (0.11 seconds)
+Test Case 'ValidationTests.testNames' started at 2026-12-25 21:00:37.557
+Test Case 'ValidationTests.testNames' passed (0.032 seconds)
+Test Case 'ValidationTests.testSources' started at 2026-12-25 21:00:37.590
+Test Case 'ValidationTests.testSources' passed (0.048 seconds)
+Test Case 'ValidationTests.testValidators' started at 2026-12-25 21:00:37.639
+Test Case 'ValidationTests.testValidators' passed (0.024 seconds)
+Test Suite 'ValidationTests' passed at 2026-12-25 21:00:37.662
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.214 (0.214) seconds
+Test Suite 'Debug-linux-x86_64.xctest' passed at 2026-12-25 21:00:37.662
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.221 (0.221) seconds
+Test Suite 'All tests' passed at 2026-12-25 21:00:37.662
+Test Suite 'All tests' started at 2026-12-25 21:00:37.748
+Test Suite 'Debug-linux-x86_64.xctest' started at 2026-12-25 21:00:37.763
+Test Suite 'DeskFlow' started at 2026-12-25 21:00:37.763
+Test Case 'DeskFlow.testFailureAndRetry' started at 2026-12-25 21:00:37.763
+Test Case 'DeskFlow.testFailureAndRetry' passed (0.236 seconds)
+Test Case 'DeskFlow.testLiveWorkflow' started at 2026-12-25 21:00:37.999
+Test Case 'DeskFlow.testLiveWorkflow' passed (2.534 seconds)
+Test Suite 'DeskFlow' passed at 2026-12-25 21:00:40.533
+	 Executed 2 tests, with 0 failures (0 unexpected) in 2.77 (2.77) seconds
+Test Suite 'ItemTests' started at 2026-12-25 21:00:40.534
+Test Case 'ItemTests.testFileKinds' started at 2026-12-25 21:00:40.534
+Test Case 'ItemTests.testFileKinds' passed (0.0 seconds)
+Test Case 'ItemTests.testTenThousandRows' started at 2026-12-25 21:00:40.535
+Test Case 'ItemTests.testTenThousandRows' passed (0.265 seconds)
+Test Suite 'ItemTests' passed at 2026-12-25 21:00:40.800
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.265 (0.265) seconds
+Test Suite 'Debug-linux-x86_64.xctest' passed at 2026-12-25 21:00:40.800
+	 Executed 4 tests, with 0 failures (0 unexpected) in 3.035 (3.035) seconds
+Test Suite 'All tests' passed at 2026-12-25 21:00:40.800

@@ -1,0 +1,11 @@
+transport,workers,peak_requests,distinct_client_ports,elapsed_ms
+URLSession,1,1,1,266
+curl,1,1,1,243
+URLSession,2,2,2,228
+curl,2,2,2,168
+URLSession,4,4,4,169
+curl,4,4,4,146
+URLSession,8,8,8,159
+curl,8,8,8,135
+URLSession,16,9,16,497
+curl,16,16,16,166

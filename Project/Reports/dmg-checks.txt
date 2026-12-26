@@ -1,0 +1,9 @@
+Grabbit 0.9.1 builder checks from Linux
+- Swift engine, media and desk checks passed (23 selected tests). External metadata test excluded.
+- Local HTTP integration passed (28 checks). Local torrent, magnet, pause and restored file checks passed.
+- Real Chromium with a mock page and injected content scripts passed button delay, hover, copy, navigation and popup checks.
+- Native messaging protocol and browser event simulations passed.
+- Both Darwin Swift filesets parsed. Info.plist and shell syntax validated.
+- Verified all ten downloaded Mac inputs by SHA-256, extracted both CPython builds and four wheels, inspected binary CPU types and tested tag selection with mock bindings.
+- Finder layout file was read back and checked for icon positioning.
+Not run here: macOS SwiftUI build/typecheck, native helper execution, signing, hdiutil, notarization and actual Finder installation. The Mac builder performs build-time checks before returning a DMG.

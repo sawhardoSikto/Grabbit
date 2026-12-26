@@ -1,0 +1,28 @@
+Test Suite 'All tests' started at 2026-12-25 20:43:13.458
+Test Suite 'Debug-linux-x86_64.xctest' started at 2026-12-25 20:43:13.464
+Test Suite 'CheckpointTests' started at 2026-12-25 20:43:13.465
+Test Case 'CheckpointTests.testGap' started at 2026-12-25 20:43:13.465
+Test Case 'CheckpointTests.testGap' passed (0.003 seconds)
+Test Case 'CheckpointTests.testOverlap' started at 2026-12-25 20:43:13.467
+Test Case 'CheckpointTests.testOverlap' passed (0.006 seconds)
+Test Case 'CheckpointTests.testRetryAfter' started at 2026-12-25 20:43:13.473
+Test Case 'CheckpointTests.testRetryAfter' passed (0.107 seconds)
+Test Case 'CheckpointTests.testSplitProgress' started at 2026-12-25 20:43:13.580
+Test Case 'CheckpointTests.testSplitProgress' passed (0.001 seconds)
+Test Case 'CheckpointTests.testTruncatedFile' started at 2026-12-25 20:43:13.581
+Test Case 'CheckpointTests.testTruncatedFile' passed (0.0 seconds)
+Test Suite 'CheckpointTests' passed at 2026-12-25 20:43:13.581
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.116 (0.116) seconds
+Test Suite 'ValidationTests' started at 2026-12-25 20:43:13.581
+Test Case 'ValidationTests.testID' started at 2026-12-25 20:43:13.581
+Test Case 'ValidationTests.testID' passed (0.005 seconds)
+Test Case 'ValidationTests.testNames' started at 2026-12-25 20:43:13.587
+Test Case 'ValidationTests.testNames' passed (0.004 seconds)
+Test Case 'ValidationTests.testSources' started at 2026-12-25 20:43:13.591
+Test Case 'ValidationTests.testSources' passed (0.003 seconds)
+Test Case 'ValidationTests.testValidators' started at 2026-12-25 20:43:13.594
+Test Case 'ValidationTests.testValidators' passed (0.104 seconds)
+Test Suite 'ValidationTests' passed at 2026-12-25 20:43:13.699
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.117 (0.117) seconds
+Test Suite 'Debug-linux-x86_64.xctest' passed at 2026-12-25 20:43:13.699
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.233 (0.233) seconds

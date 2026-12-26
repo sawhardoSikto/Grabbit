@@ -1,0 +1,6 @@
+workers,peak_requests,distinct_ports_including_probe,elapsed_ms,sha256_match
+1,1,2,481,True
+2,2,3,282,True
+4,4,5,237,True
+8,8,9,226,True
+16,16,17,223,True

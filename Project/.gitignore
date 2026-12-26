@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+.DS_Store
+*.grabbit
+*.sqlite*
+__pycache__/
+Build/

@@ -1,0 +1,41 @@
+# macOS and editor state
+.DS_Store
+._*
+*.xcuserstate
+xcuserdata/
+.idea/
+.vscode/
+
+# SwiftPM, Xcode and local app packages
+.build/
+.swiftpm/
+DerivedData/
+Build/
+*.app/
+*.dmg
+*.pkg
+*.xcarchive/
+*.dSYM/
+*.zip
+
+# Local logs, download state and Python cache
+*.log
+*.sqlite*
+*.grabbit
+*.part
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local configuration and signing material
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.key
+*.pem
+*.keychain
+*.keychain-db
+*.mobileprovision
+*.provisionprofile

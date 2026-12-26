@@ -1,0 +1,4 @@
+Grabbit 0.9.2 • torrent interface
+25 selected Linux XCTest cases passed. Includes tests for nine column sort keys, stable ties, sidebar statuses and field search. The live metadata test was excluded. All 28 local HTTP checks passed.
+The HTML design preview was tested in Chromium with synthetic data for the detail tabs, sorting, status filters, search, selecting all matches and viewport scaling. It does not connect to an engine.
+Both Apple silicon and Intel Swift frontend syntax checks passed. The SwiftUI app, MacViewTests, DMG generation, signing and Finder installation still need macOS. The remaining reports describe earlier builds.
