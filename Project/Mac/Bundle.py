@@ -115,14 +115,14 @@ def assemble(app):
         stage=Path(tmp)
         for cpu in CPUS:
             py=runtime(files,res,cpu)
-            run('lipo','-verify_arch',cpu,py)
+            run('lipo',py,'-verify_arch',cpu)
             build_cpu(files,stage,res,cpu)
         for tool in ('deno','ffmpeg','ffprobe','GrabbitHost'):
             run('lipo','-create',*(stage/cpu/tool for cpu in CPUS),'-output',helpers/tool)
         jit=stage/'jit.plist'
         jit.write_bytes(plistlib.dumps({'com.apple.security.cs.allow-jit':True}))
         for path in helpers.iterdir():
-            run('lipo','-verify_arch',*CPUS,path)
+            run('lipo',path,'-verify_arch',*CPUS)
             path.chmod(0o755)
             if path.name=='yt-dlp':
                 # Preserve an upstream signature on the self-extracting universal executable.

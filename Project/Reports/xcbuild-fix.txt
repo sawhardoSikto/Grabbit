@@ -1,0 +1,4 @@
+Grabbit 0.9.2 — DMG builder revision
+The universal build now uses two native SwiftPM invocations, one per macOS target. Tool and application checks put the input path before the list of architectures for lipo.
+Checks on Linux: validated shell syntax, parsed SwiftUI sources for both Darwin targets, checked both SwiftPM output paths, verified all ten pinned inputs and tested the merge block with two small macOS Mach-O executables built from a C fixture with SwiftPM and LLVM. A one-architecture input failed the universal check as intended.
+The full SwiftUI build, Apple signing tools and hdiutil disk-image steps must still be verified on macOS. This archive contains source code and a DMG builder.

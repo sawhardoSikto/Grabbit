@@ -11,6 +11,10 @@ if [[ -e "$filename" ]]; then
 fi
 mkdir -p Project/Build
 echo "Building Grabbit. If the build stops, check Project/Build/Builder.log."
-GRABBIT_NO_REVEAL=1 /bin/bash Project/Make-DMG.command 2>&1 | tee Project/Build/Builder.log
+if ! GRABBIT_NO_REVEAL=1 /bin/bash Project/Make-DMG.command 2>&1 | tee Project/Build/Builder.log; then
+  echo "Build stopped. Finder will show the log at $PWD/Project/Build/Builder.log"
+  /usr/bin/open -R "$PWD/Project/Build/Builder.log" || true
+  exit 1
+fi
 mv "Project/Build/$filename" "$filename"
 /usr/bin/open -R "$PWD/$filename"
