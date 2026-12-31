@@ -80,14 +80,23 @@ import Observation
       }
     }
   }
+  public var swarms = [Swarm]()
   public var visible: [Item] {
-    Item.filtered(items, group: group, query: search, field: order, ascending: ascending)
+    var rows = items
+    if !swarms.isEmpty {
+      rows += swarms.map { Item(swarm: $0) }
+      if order == nil { rows.sort { $0.modified > $1.modified } }
+    }
+    return Item.filtered(rows, group: group, query: search, field: order, ascending: ascending)
   }
   public var chosen: [Item] { items.filter { selected.contains($0.id) } }
   public var active: Bool { items.contains(where: { $0.stage.busy }) }
   public var speed: Double { items.reduce(0) { $0 + $1.rate } }
   public var counts: [Group: Int] {
-    var map: [Group: Int] = [.all: items.count]
+    var map: [Group: Int] = [.all: items.count + swarms.count, .torrent: swarms.count]
+    for job in swarms {
+      map[Item(swarm: job).stage == .complete ? .finished : .unfinished, default: 0] += 1
+    }
     for row in items {
       if let group = row.group { map[group, default: 0] += 1 }
       map[row.stage == .complete ? .finished : .unfinished, default: 0] += 1
@@ -255,6 +264,7 @@ import Observation
   }
   private func update(_ event: ProgressEvent, id: UUID, token: UUID) {
     guard runs[id] == token, let i = index(id) else { return }
+    items[i].transferDetail = event.detail
     if let total = event.total { items[i].total = total }
     if event.phase != .connecting { items[i].bytes = event.bytes }
     if items[i].stage != .stopping {
@@ -277,6 +287,7 @@ import Observation
     runs[id] = nil
     if let i = index(id) {
       items[i].stage = success ? .complete : (reason == nil ? .paused : .failed)
+      items[i].transferDetail = nil
       items[i].error = reason
       items[i].rate = 0
       items[i].modified = Date()
@@ -287,7 +298,11 @@ import Observation
       if success {
         items[i].scheduled = false
         items[i].identity = fileIdentity(items[i].file)
-        if let total = items[i].total { items[i].bytes = total }
+        if let attr = try? FileManager.default.attributesOfItem(atPath: items[i].file.path),
+          let actual = attr[.size] as? NSNumber {
+          items[i].bytes = actual.int64Value
+          items[i].total = actual.int64Value
+        }
       }
       persist(i)
       if success {

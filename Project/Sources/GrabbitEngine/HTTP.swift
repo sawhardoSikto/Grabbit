@@ -13,7 +13,10 @@ func retryDelay(_ value: String?) -> Double {
   if let seconds = Int(value), seconds >= 0 { return Double(seconds) }
   return max(0, httpDate(value)?.timeIntervalSinceNow ?? 0)
 }
-func retry<T>(attempts: Int, throttle: HostGate, body: () async throws -> T) async throws -> T {
+func retry<T>(
+  attempts: Int, throttle: HostGate, onRetry: @Sendable (Double) -> Void = { _ in },
+  body: () async throws -> T
+) async throws -> T {
   var attempt = 0
   while true {
     try Task.checkCancellation()
@@ -26,6 +29,7 @@ func retry<T>(attempts: Int, throttle: HostGate, body: () async throws -> T) asy
         throw DownloadError("Server requested a long retry delay. Try again later.")
       }
       if e.retryAfter > 0 { await throttle.deferRequests(for: delay) }
+      onRetry(delay)
       attempt += 1
       try await Task.sleep(for: .seconds(delay))
     }

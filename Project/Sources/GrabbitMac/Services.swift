@@ -101,10 +101,10 @@ enum Panel: Identifiable {
   var input = ""
   var magnet = ""
   var torrentFile: URL?
-  var swarms = [Swarm]()
-  var showingTorrents = false
-  var torrentSelection = Set<UUID>()
-  var torrentReset = 0
+  var swarms: [Swarm] {
+    get { desk?.swarms ?? [] }
+    set { desk?.swarms = newValue }
+  }
   var inspector = TorrentTab.content
   var torrentHistoryURL: URL?
   let torrentVault = KeychainLinks(service: "com.grabbit.torrent.input")
@@ -153,14 +153,12 @@ enum Panel: Identifiable {
   func newDownload(_ link: String? = nil) {
     if let link { input = link }
     if input.hasPrefix("magnet:?") {
-      showingTorrents = true
       torrentFile = nil
       magnet = input
       input = ""
       panel = .tool(.torrents)
       return
     }
-    showingTorrents = false
     panel = .new
   }
   func pickFolder(_ old: URL) -> URL? {
@@ -224,11 +222,36 @@ enum Panel: Identifiable {
     alert.addButton(withTitle: "Restart")
     if alert.runModal() == .alertSecondButtonReturn { desk?.resume([item.id], restart: true) }
   }
+  var canResume: Bool {
+    selectedJobs.contains { $0.canStart } || desk?.chosen.contains { $0.stage.resumable } == true
+  }
+  var canStop: Bool {
+    selectedJobs.contains { $0.active || $0.pendingStart }
+      || desk?.chosen.contains { $0.stage.busy } == true
+  }
+  var canDelete: Bool {
+    guard let desk, !desk.deleting else { return false }
+    if !selectedJobs.isEmpty { return desk.chosen.isEmpty }
+    return !desk.chosen.isEmpty && !desk.chosen.contains { $0.stage.busy }
+  }
+  func resumeTransfers() {
+    if let desk { desk.resume(Set(desk.chosen.map(\.id))) }
+    startSelected()
+  }
+  func pauseTransfers() {
+    if let desk { desk.pause(Set(desk.chosen.map(\.id))) }
+    pauseSelected()
+  }
   func delete() {
+    guard canDelete else { return }
+    if !selectedJobs.isEmpty {
+      removeSelected()
+      return
+    }
     guard let desk, !desk.selected.isEmpty, !desk.chosen.contains(where: { $0.stage.busy }),
       !desk.deleting
     else { return }
-    let ids = desk.selected
+    let ids = Set(desk.chosen.map(\.id))
     let alert = NSAlert()
     alert.messageText =
       ids.count == 1 ? "Remove “\(desk.chosen[0].name)”?" : "Remove \(ids.count) downloads?"

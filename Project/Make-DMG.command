@@ -2,10 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [[ "$(uname -s)" == Darwin ]] || { echo "Open this builder on macOS 14 or newer."; exit 1; }
-if ! xcrun --find swift >/dev/null 2>&1 || ! /usr/bin/python3 -I -c 'import sys; assert sys.version_info >= (3,9)' 2>/dev/null; then
-  echo "On this build Mac install Apple developer tools (Swift 6.1+ and Python 3.9+), then try again."
-  exit 1
-fi
+source Mac/BuildTools.sh
+grabbit_select_tools
+grabbit_select_python
 version="$(/usr/bin/plutil -extract CFBundleShortVersionString raw Mac/Info.plist)"
 image="$PWD/Build/Grabbit-$version.dmg"
 if [[ -e "$image" ]]; then

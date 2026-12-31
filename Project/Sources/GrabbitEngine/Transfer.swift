@@ -26,6 +26,15 @@ private final class Ledger: @unchecked Sendable {
   private let lock = NSLock()
   private var state: Record
   private var claimed = Set<Int>()
+  private var requested = [Int: Int64]()
+  func retrying(_ seconds: Double) {
+    lock.withLock {
+      progress(
+        ProgressEvent(
+          phase: .downloading, bytes: state.bytes, total: state.length,
+          bytesPerSecond: 0, detail: "Retry in " + String(Int(ceil(seconds))) + "s"))
+    }
+  }
   private let output: Output
   private let local: Budget
   private let global: Budget
@@ -60,7 +69,9 @@ private final class Ledger: @unchecked Sendable {
         state.spans[i].remaining >= 512 * 1024, state.spans.count < 2048
       else { return nil }
       let oldEnd = state.spans[i].end
-      let boundary = oldEnd - state.spans[i].remaining / 2
+      // Splitting an in-flight HTTP response creates duplicate tail requests and wastes retries.
+      let boundary = max(requested[i] ?? 0, oldEnd - state.spans[i].remaining / 2)
+      guard oldEnd - boundary >= 256 * 1024 else { return nil }
       state.spans[i].end = boundary
       let index = state.spans.count
       state.spans.append(Span(start: boundary, cursor: boundary, end: oldEnd))
@@ -80,8 +91,11 @@ private final class Ledger: @unchecked Sendable {
       // URLSession may enqueue data faster than disk writes. Issue a bounded
       // range per request, even when the worker owns a multi-GiB span.
       var slice = state.spans[index]
-      let window: Int64 = (local.limit > 0 || global.limit > 0) ? 262144 : 4_194_304
+      // A small final window leaves work for idle workers without overlapping active requests.
+      let tail = state.spans.count > 1 && slice.remaining <= 4_194_304
+      let window: Int64 = (local.limit > 0 || global.limit > 0) ? 262144 : (tail ? 1_048_576 : 4_194_304)
       if state.ranged && slice.remaining > window { slice.end = slice.cursor + window }
+      requested[index] = slice.end
       return slice
     }
   }
@@ -97,6 +111,7 @@ private final class Ledger: @unchecked Sendable {
         state.spans[index].end = state.spans[index].cursor
       }
       if state.spans[index].remaining != 0 { return false }
+      requested[index] = nil
       claimed.remove(index)
       return true
     }
@@ -134,9 +149,9 @@ private final class Ledger: @unchecked Sendable {
       accumulated += Int64(amount)
       let now = ProcessInfo.processInfo.systemUptime
       if accumulated >= 32 * 1024 * 1024 || now - lastSave >= 0.5 { try save() }
-      if now - lastUpdate >= 0.25 {
+      if now - lastUpdate >= 0.25 || state.spans[index].remaining == 0 {
         let total = state.bytes
-        let rate = Double(total - previous) / (now - lastUpdate)
+        let rate = Double(total - previous) / max(0.001, now - lastUpdate)
         lastUpdate = now
         previous = total
         progress(
@@ -192,7 +207,8 @@ private struct Worker: Sendable {
     while let i = try ledger.claim() {
       var done = false
       while !done {
-        done = try await retry(attempts: retries, throttle: gate) {
+        done = try await retry(attempts: retries, throttle: gate, onRetry: { ledger.retrying($0) })
+        {
           let span = try ledger.requestSpan(i)
           if span.remaining > 0 {
             let r = meta.resumable ? "bytes=\(span.cursor)-\(span.end-1)" : nil

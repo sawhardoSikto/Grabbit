@@ -2,7 +2,7 @@
 
 Use **Make-DMG.command** one directory above this project to create a local test image. See the top-level Bengali guide. The following development notes apply to building directly from source. The DMG includes its own video tools, Python, torrent bindings, browser host and extension files. For distribution see RELEASE.md.
 
-# Grabbit Download Manager • 0.9.2
+# Grabbit Download Manager • 0.9.4
 
 Developer notes for macOS 14 or later. For the installer see the [main README](../README.md). Read START-HERE.txt for Bengali instructions. This archive contains Swift source and a local app builder. No Mac binary, notarization or installer is included.
 
@@ -11,11 +11,11 @@ Developer notes for macOS 14 or later. For the installer see the [main README](.
 | Contributor | Role |
 | --- | --- |
 | [Sawhardo Biswas Sikto](https://github.com/sawhardoSikto) | Developer |
-| Shanto Deb Nath | UI/UX Designer |
+| [Shanto Deb Nath](https://github.com/shanto-nath) | UI/UX Designer |
 
 ## Full bundle
 
-Run **START.command** in the extracted folder. It builds the app and reveals Browsers/Chromium for Ardia. The exact working Chromium button extension 0.8.3 is included. Leave an already working copy installed or load this one in its place. Keep whichever folder you load. Extra scripts are optional. See START-HERE.txt for Bengali instructions.
+Run **START.command** in the extracted folder. It builds the app and prepares the persistent Chromium folder for Ardia. The Chromium button extension 0.9.4 is included. Leave an already working copy installed or load this one in its place. Keep whichever folder you load. Extra scripts are optional. See START-HERE.txt for Bengali instructions.
 
 ## Chrome quick setup
 
@@ -32,7 +32,7 @@ swift --version
 /bin/bash Build-and-Open.command
 ```
 
-To request a universal release-configuration development build, run `/bin/bash Build-and-Open.command --universal`. The builder verifies both slices with lipo. This path is prepared for macOS CI and has not run on the Linux development machine. The script uses local ad-hoc signing. It does not download a compiler, request administrator access or change security settings. CLI.command still launches the original terminal harness.
+To request a universal release-configuration development build, run `/bin/bash Build-and-Open.command --universal`. The builder compiles arm64 and x86_64 one at a time with native SwiftPM, then merges and verifies both slices with lipo. This path is prepared for macOS CI and has not run on the Linux development machine. The script uses local ad-hoc signing. It does not download a compiler, request administrator access or change security settings. CLI.command still launches the original terminal harness.
 
 ## Queues, planning and settings
 
@@ -42,10 +42,10 @@ Assign the queue in Add URL or **Queues**. Priority runs first, followed by Stan
 
 ## Torrents
 
-The transfer list uses the same header, sidebar width, disk card, row selection, toolbar and status colors as Downloads. Sort by clicking column headers, select multiple transfers with the checkboxes, or double-click a row for Content. Space toggles the inspector for a single selection. Use More statuses and the category and tag menus for additional filters. The extension is unchanged.
+All Downloads now displays files and torrents together. Select a torrent to open the inline inspector.
 
 
-Choose **Torrents** in the sidebar or press ⌘2. Press ⌘1 to return to downloads. To start, add a local .torrent or paste an exact magnet URI and request metadata. Select files and choose Start. Each job has a separate folder. Pause before changing selection. Limits are KiB/s with 0 for unlimited. Apply limits also updates the Keep seeding setting. Peer counts reflect connected peers. Only tracker hostnames appear. During transfers peers can see your IP and receive pieces. Sharing after completion is off by default. Obtain permission to download and share the content.
+Choose Add torrent or press ⌘2. Review the destination, then choose files in Content and press Start.
 
 The local debug app uses the Apple developer Python at /usr/bin/python3 with a pinned PyPI wheel. On first use it downloads the matching wheel and checks SHA-256. The worker runs with isolated Python, uses private stdin/stdout and no HTTP control port. No magnet is written to history. The app stores a source-and-folder digest mapped to a random folder ID. The dashboard shows sortable transfer rows with progress and transfer rates, connected seeds and peers, ETA, filters and a movable detail divider. The bottom pane shows selected files, tracker hosts, session totals, rate controls, categories and tags. Stalled indicates 30 seconds without payload traffic outside verification. Labels support comma-separated tags.
  
@@ -61,7 +61,7 @@ Torrent history is saved under ~/Library/Application Support/Grabbit/torrent-his
 ## Video pages
 
 1. Open Add URL with ⌘N. Paste a public Facebook Reel or another supported page. Known video sites go straight to the extractor. An HTML response or a streaming manifest can also trigger inspection. Try Video is available for other failed previews.
-2. For playlists, choose one of up to 100 entries. Review the available formats, estimated sizes and destination. Audio only appears when a separate track exists. A remembered preference only preselects a matching option.
+2. Review the MP4 options. Sizes refer to the selected source tracks, before merging. Unknown means no reliable size was supplied.
 3. Choose Download. The app refreshes the source and checks the selected format. Separate streams are joined locally without transcoding. Wait for verification and Complete before opening the file.
 4. Stop removes temporary video streams. Resume downloads the video from the beginning. Abrupt termination can leave hidden scratch folders at the destination.
 
@@ -98,7 +98,7 @@ On Mac, run **Verify.command** with Python 3, curl and Apple developer tools ava
 1. Enter https://www.rfc-editor.org/rfc/rfc9110.txt and save with a unique name. Check the size, use Quick Look and reveal it in Finder.
 2. Choose a larger direct file with range support. Stop it, quit, reopen, resume and verify the result with the source's published SHA-256. Check that a changed file cannot resume silently.
 3. Resize, hide and show the sidebar, search, sort and select several rows. Confirm that clearing history preserves an on-disk file. Test Trash only on a disposable download.
-4. Paste a public video you own. Download one video format and one audio track if available. Check playback, pause behavior and the remembered preference. Compare the main window with the two reference frames on the target Mac.
+4. Paste an authorized video link. Verify the MP4 resolution, playback, sound and saved byte count.
 
 **Observed in the Linux workspace** with Swift 6.4.3 and x86_64 Linux. The engine and desktop model compiled. 25 local XCTest cases and 28 direct-file integration checks passed. Linux loopback tests with libtorrent 2.1.3 and 2.0.11 transferred selected synthetic files using .torrent and magnet metadata. They checked pause, resume, recheck and seeding control. Browser host framing and JavaScript events used simulated browser calls. The Chromium overlay, 2-second fade, hover, copying and navigation passed on a synthetic video page. The Swift bridge test also covered category/tag search, history recovery, restoring selected files and missing-folder detection. In the prior video build one opt-in test inspected a public Facebook Reel and returned 1080p, 720p, SD, HD and M4A audio. This checked metadata only. The end-to-end media tests used synthetic patterns and silence on loopback, including separate audio and video streams, cancellation and queued jobs. Set GRABBIT_PROBE_URL to an authorized public video to enable the optional metadata check. No live YouTube, Instagram or TikTok transfers or Deno execution were tested. A separate connection sweep saw 1, 2, 4, 8 and 16 concurrent HTTP/1.1 requests at the corresponding settings, with matching SHA-256 for each run. The desktop test covered real loopback downloads, queue limits, pause, reconstructed model, resumed SHA-256, failure recovery, replacement link and list-only deletion. The 10,000-record test covers filtering and sorting of data. Apple-target syntax parsing passed for arm64 and x86_64.
 

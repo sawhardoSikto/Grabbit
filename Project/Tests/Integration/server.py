@@ -85,7 +85,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(data)
                 start+=len(data)
                 sent+=len(data)
-                if drop and sent>=65536:
+                if (drop and sent>=65536) or (p=='drop96' and call==2 and sent>=SIZE*0.95):
                     self.close_connection=True
                     return
         finally:

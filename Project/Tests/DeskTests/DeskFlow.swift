@@ -148,3 +148,40 @@ extension DeskFlow {
     XCTAssertTrue(found.contains { $0.reason.contains("SHA-256") })
   }
 }
+
+extension DeskFlow {
+  func testOneListForTorrentsAndFiles() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let history = try History(root)
+    let file = Item(file: root.appendingPathComponent("Course.pdf"), mime: "application/pdf", total: 400)
+    try history.put(file)
+    let desk = try Desk(root: root, vault: LocalVault())
+    let id = UUID()
+    let raw = """
+    {"id":"\(id)","folder":"\(root.absoluteString)","name":"Sample Linux","category":"","tags":[],"done":2500000,"total":10000000,"upload":0,"download":0,"completed":false,"sourceDigest":"","added":100}
+    """
+    let job = Swarm(record: try JSONDecoder().decode(TorrentRecord.self, from: Data(raw.utf8)))
+    desk.swarms = [job]
+    job.state = "Downloading"
+    job.active = true
+    XCTAssertEqual(desk.counts[.all], 2)
+    XCTAssertEqual(desk.visible.count, 2)
+    desk.selectAll()
+    XCTAssertEqual(desk.selected, [file.id, id])
+    XCTAssertEqual(desk.chosen.map(\.id), [file.id])
+    desk.search = "linux"
+    XCTAssertEqual(desk.visible.first?.transferLabel, "25% · 2.50 / 10.00 MB")
+    XCTAssertEqual(desk.selected, [id])
+    job.done = job.total
+    job.state = "Seeding"
+    desk.filter(.finished)
+    XCTAssertEqual(desk.visible.map(\.id), [id])
+    desk.filter(.unfinished)
+    XCTAssertEqual(desk.visible.map(\.id), [file.id])
+    desk.filter(.all)
+    desk.order = .size
+    XCTAssertEqual(desk.visible.map(\.id), [file.id, id])
+    XCTAssertEqual(try history.read().count, 1)
+  }
+}

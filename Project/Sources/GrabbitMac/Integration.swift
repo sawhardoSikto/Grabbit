@@ -112,7 +112,6 @@ extension Shell {
     } else if url.scheme == "magnet" {
       review(url.absoluteString)
     } else if url.isFileURL && url.pathExtension.lowercased() == "torrent" {
-      showingTorrents = true
       magnet = ""
       torrentFile = url
       panel = .tool(.torrents)
@@ -144,9 +143,9 @@ struct StatusMenu: View {
       show()
       shell.newDownload("")
     }
-    Button("Torrents…") {
+    Button("Add torrent…") {
       show()
-      shell.showingTorrents = true
+      shell.addMagnet()
     }
     Button("Stop all") { shell.stopAll() }
     Divider()

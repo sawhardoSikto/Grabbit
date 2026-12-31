@@ -61,8 +61,8 @@
         return XCTFail("Magnet was handled as a file")
       }
       XCTAssertTrue(shell.swarms.isEmpty)
-      XCTAssertTrue(shell.showingTorrents)
-      let page = NSHostingView(rootView: TorrentPage(shell: shell).frame(width: 1100, height: 700))
+      XCTAssertEqual(desk.group, .all)
+      let page = NSHostingView(rootView: MainView(shell: shell, desk: desk).frame(width: 1100, height: 700))
       page.layoutSubtreeIfNeeded()
       XCTAssertEqual(page.fittingSize.width, 1100, accuracy: 2)
       for tool in Tool.allCases {
@@ -77,7 +77,7 @@
       defer { try? FileManager.default.removeItem(at: folder) }
       let desk = try Desk(root: folder, vault: UnusedVault())
       let shell = Shell(testDesk: desk)
-      let host = NSHostingView(rootView: TorrentPage(shell: shell).frame(width: 990, height: 645))
+      let host = NSHostingView(rootView: MainView(shell: shell, desk: desk).frame(width: 990, height: 645))
       let window = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: 990, height: 645),
         styleMask: [.titled, .resizable], backing: .buffered, defer: false)
@@ -89,8 +89,8 @@
       let t = try XCTUnwrap(self.table(host))
       XCTAssertEqual(t.rowHeight, Theme.rowHeight)
       XCTAssertTrue(t.allowsMultipleSelection)
-      XCTAssertEqual(t.tableColumns.map(\.title), [""] + TorrentColumn.allCases.map(\.rawValue))
-      XCTAssertEqual(t.tableColumns.dropFirst().compactMap(\.sortDescriptorPrototype).count, 9)
+      XCTAssertEqual(t.tableColumns.map(\.title), [""] + Field.allCases.map(\.rawValue))
+      XCTAssertEqual(t.tableColumns.dropFirst().compactMap(\.sortDescriptorPrototype).count, 5)
       XCTAssertEqual(t.numberOfRows, 0)
       XCTAssertEqual(host.fittingSize.width, 990, accuracy: 2)
     }

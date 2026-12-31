@@ -20,9 +20,14 @@ struct SheetBody: View {
         LabeledContent("Status", value: item.stage.rawValue)
         LabeledContent("Queue", value: (item.lane ?? .regular).rawValue)
         LabeledContent("Size", value: bytesLabel(item.total))
-        LabeledContent("Received", value: bytesLabel(item.bytes))
+        LabeledContent("Received", value: Item.megabytes(item.bytes) + " MB")
+        if let size = item.media?.estimated {
+          LabeledContent("Source before merge", value: Item.megabytes(size) + " MB")
+        }
+        if item.stage == .complete { LabeledContent("Saved bytes", value: String(item.bytes)) }
         LabeledContent("File type", value: item.mime)
         if let format = item.media {
+          LabeledContent("Audio", value: format.languageLabel)
           LabeledContent("Format", value: format.label + " · " + format.ext.uppercased())
           if item.stage != .complete {
             Text("Resume restarts this video from the beginning.").font(Theme.font(12))
@@ -62,9 +67,9 @@ struct SheetBody: View {
           "Double-click a completed file to open it. Press Space for Quick Look. Use ⌘N to add a link, ⌘F to search and ⌘I to see details."
         )
         Text(
-          "Only save content you have permission to download. Respect the site’s terms. Choose a video quality or audio track before downloading. Private or DRM content is not supported."
+          "Only save content you have permission to download. Respect the site’s terms. Choose an MP4 resolution before downloading. Private or DRM content is not supported."
         )
-        Text("Grabbit 0.9  •  yt-dlp, Deno, FFmpeg, GRDB and Urbanist").font(Theme.font(12))
+        Text("Grabbit 0.9.4  •  yt-dlp, Deno, FFmpeg, GRDB and Urbanist").font(Theme.font(12))
           .foregroundStyle(
             Theme.muted)
         Button("Done") { shell.panel = nil }.buttonStyle(WarmButton(primary: true))
@@ -176,8 +181,23 @@ private struct AddSheet: View {
             do {
               let preview = try await desk.inspect(source)
               try Task.checkCancellation()
-              meta = preview
-              name = existing?.name ?? preview.name
+              let mime = preview.type.lowercased().components(separatedBy: ";").first ?? ""
+              let ext = (preview.name as NSString).pathExtension.lowercased()
+              let nonMP4 =
+                (mime.hasPrefix("video/") && mime != "video/mp4")
+                || ["webm", "mov", "mkv", "m4v", "flv", "avi", "ts"].contains(ext)
+              if existing == nil && nonMP4 {
+                guard applied == nil else {
+                  throw DownloadError("Provide a direct MP4 link for this video.")
+                }
+                try await loadVideo(value)
+              } else {
+                meta = preview
+                name = existing?.name ?? preview.name
+                if existing == nil && mime == "video/mp4" && ext != "mp4" {
+                  name = (name as NSString).deletingPathExtension + ".mp4"
+                }
+              }
             } catch let issue as DownloadError
               where existing == nil && applied == nil
               && (issue.description.contains("web or login page")
@@ -333,8 +353,11 @@ private struct AddSheet: View {
     let found = try await desk.inspectVideo(value)
     try Task.checkCancellation()
     catalog = found
+    let preferredAudio = found.choices.first?.audioKey
     choice =
-      (remember ? found.choices.first(where: { $0.preference == preferred }) : nil)
+      (remember
+        ? found.choices.first(where: { $0.audioKey == preferredAudio && $0.preference == preferred }
+        ) : nil)
       ?? found.choices.first
     name = found.suggestedName
   }

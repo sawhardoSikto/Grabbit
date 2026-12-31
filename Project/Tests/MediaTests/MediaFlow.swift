@@ -17,7 +17,7 @@ import XCTest
     let engine = VideoEngine(testTools: tools)
     let source = try Source(url + "sample.mpd")
     let result = try await engine.inspect(source)
-    XCTAssertEqual(result.choices.map(\.label), ["180p", "Audio only"])
+    XCTAssertEqual(result.choices.map(\.label), ["180p"])
     let output = FileManager.default.temporaryDirectory.appendingPathComponent(
       "Video test " + UUID().uuidString)
     try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
@@ -44,7 +44,7 @@ import XCTest
       direct, choice: format, to: output.appendingPathComponent("clip." + format.ext)
     ) { _ in }
     let names = try FileManager.default.contentsOfDirectory(atPath: output.path)
-    XCTAssertEqual(names.count, 3)
+    XCTAssertEqual(names.count, 2)
   }
 }
 
@@ -90,6 +90,9 @@ extension MediaFlow {
     XCTAssertThrowsError(try vault.load(id))
     let reopened = try Desk(root: root, vault: vault, video: video)
     XCTAssertEqual(reopened.items.first?.media, choice)
+    let actual = try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber
+    XCTAssertEqual(reopened.items.first?.total, actual?.int64Value)
+    XCTAssertEqual(reopened.items.first?.bytes, actual?.int64Value)
     XCTAssertEqual(reopened.items.first?.stage, .complete)
     XCTAssertTrue(
       try FileManager.default.contentsOfDirectory(atPath: root.path).allSatisfy {

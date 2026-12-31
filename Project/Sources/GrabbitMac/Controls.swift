@@ -12,7 +12,7 @@ struct SidePanel: View {
       ScrollView {
         VStack(spacing: 3) {
           HStack(spacing: 0) {
-            choice(.all, count: desk.items.count)
+            choice(.all, count: counts[.all, default: 0])
             Button {
               expanded.toggle()
             } label: {
@@ -27,15 +27,6 @@ struct SidePanel: View {
             }
           }
           Rule().padding(.vertical, 7)
-          Button {
-            shell.showingTorrents = true
-          } label: {
-            HStack {
-              Label("Torrents", systemImage: "arrow.down.circle")
-              Spacer()
-              Text(String(shell.swarms.count)).foregroundStyle(Theme.gold)
-            }.padding(.horizontal, 7).frame(height: 34)
-          }.buttonStyle(.plain)
           choice(.unfinished, count: counts[.unfinished, default: 0])
           choice(.finished, count: counts[.finished, default: 0])
         }.padding(8).overlay { RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.stroke) }
@@ -140,22 +131,23 @@ struct ToolbarView: View {
         .trailing, 7)
       Rule(vertical: true).frame(height: 34)
       ToolbarAction(title: "Resume", icon: "play.fill", tint: Theme.success) {
-        desk.resume(desk.selected)
+        shell.resumeTransfers()
       }
-      .disabled(!chosen.contains { $0.stage.resumable } || desk.deleting)
-      ToolbarAction(title: "Stop", icon: "stop", tint: Theme.error) { desk.pause(desk.selected) }
-        .disabled(!chosen.contains { $0.stage.busy })
+      .disabled(!shell.canResume || desk.deleting)
+      ToolbarAction(title: "Stop", icon: "stop", tint: Theme.error) { shell.pauseTransfers() }
+        .disabled(!shell.canStop)
       ToolbarAction(title: "Stop All", icon: "stop.circle", tint: Theme.gold) { shell.stopAll() }
         .disabled(!desk.active && !shell.swarms.contains { $0.active || $0.pendingStart })
       Rule(vertical: true).frame(height: 34)
       ToolbarAction(title: "Delete", icon: "trash", tint: Theme.error) { shell.delete() }
-        .disabled(chosen.isEmpty || chosen.contains { $0.stage.busy } || desk.deleting)
+        .disabled(!shell.canDelete)
       ToolbarAction(title: "Options", icon: "gearshape") { shell.panel = .tool(.options) }
       ToolbarAction(title: "Queues", icon: "square.stack.3d.up") { shell.panel = .tool(.queues) }
       ToolbarAction(title: "Schedule", icon: "calendar") { shell.panel = .tool(.schedule) }
       ToolbarAction(title: "Share", icon: "square.and.arrow.up") { shell.share() }
         .background { ShareAnchor(shell: shell) }.disabled(
-          chosen.isEmpty || chosen.contains { $0.stage != .complete })
+          !shell.selectedJobs.isEmpty || chosen.isEmpty || chosen.contains { $0.stage != .complete }
+        )
     }.padding(.horizontal, 14).frame(height: Theme.toolbarHeight)
   }
 }
@@ -163,7 +155,7 @@ struct EmptyList: View {
   let desk: Desk
   let shell: Shell
   var body: some View {
-    let empty = desk.items.isEmpty
+    let empty = desk.items.isEmpty && shell.swarms.isEmpty
     VStack(spacing: 12) {
       ZStack {
         Circle().fill(Theme.highlight).frame(width: 83, height: 83)
@@ -210,7 +202,11 @@ struct Footer: View {
       Text("Download speed").foregroundStyle(Theme.muted)
       HStack(spacing: 4) {
         Image(systemName: "arrow.down").font(.system(size: 11))
-        Text(String(format: "%.2f", desk.speed * 8 / 1_000_000)).font(Theme.font(15, .bold))
+        Text(
+          String(
+            format: "%.2f",
+            (desk.speed + shell.swarms.reduce(0.0) { $0 + Double($1.row.down) }) * 8 / 1_000_000)
+        ).font(Theme.font(15, .bold))
         Text("Mbps").foregroundStyle(Theme.muted)
       }
     }.padding(.horizontal, 24).frame(height: 55)

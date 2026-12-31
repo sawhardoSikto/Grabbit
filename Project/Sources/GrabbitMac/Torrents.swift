@@ -13,7 +13,7 @@ enum TorrentTab: String, CaseIterable {
   case labels = "Category & tags"
 }
 extension Shell {
-  var selectedJobs: [Swarm] { swarms.filter { torrentSelection.contains($0.id) } }
+  var selectedJobs: [Swarm] { swarms.filter { desk?.selected.contains($0.id) == true } }
   func loadTorrents() {
     do {
       let root = try FileManager.default.url(
@@ -46,7 +46,6 @@ extension Shell {
     } catch { desk?.warning = "Could not save torrent history. Check disk space." }
   }
   func addMagnet() {
-    showingTorrents = true
     magnet = ""
     torrentFile = nil
     panel = .tool(.torrents)
@@ -56,7 +55,6 @@ extension Shell {
     picker.allowedContentTypes = [UTType(filenameExtension: "torrent") ?? .data]
     picker.allowsMultipleSelection = false
     if picker.runModal() == .OK, let url = picker.url {
-      showingTorrents = true
       magnet = ""
       torrentFile = url
       panel = .tool(.torrents)
@@ -138,10 +136,9 @@ extension Shell {
     }
   }
   func focusTorrent(_ id: UUID) {
-    torrentSelection = [id]
+    desk?.filter(.all)
+    desk?.selected = [id]
     inspector = .content
-    torrentReset += 1
-    showingTorrents = true
     magnet = ""
     torrentFile = nil
     panel = nil
@@ -194,7 +191,7 @@ extension Shell {
       }
       swarms.removeAll { $0.id == job.id }
     }
-    torrentSelection = []
+    desk?.selected.subtract(jobs.map(\.id))
     saveTorrents()
   }
 }

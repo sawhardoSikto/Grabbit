@@ -46,6 +46,10 @@ with Server() as s, tempfile.TemporaryDirectory() as folder:
         if mode=='date': assert '1994' in s.calls[mode][-1][2]
         if mode=='drop': assert len(s.calls[mode])>9
         ok(mode+' • byte equality')
+    call('drop96','drop96','--connections','1','--sha256',sha)
+    assert len(s.calls['drop96'])==3,s.calls['drop96']
+    assert s.calls['drop96'][2][0].startswith('bytes='+str(61*65536)+'-'),s.calls['drop96']
+    ok('resume exactly at 95.31% with matching file digest')
     for code in ['429','503']:
         call(code,code)
         assert s.calls[code][1][1]-s.calls[code][0][1]>=0.98
@@ -75,7 +79,9 @@ with Server() as s, tempfile.TemporaryDirectory() as folder:
     ok('collision and symlink protection')
     call('skew','skew','--connections','2')
     assert len(s.calls['skew'])>3 and s.peak['skew']>=2
-    ok('live tail reassignment on a slow range')
+    ranges=sorted(tuple(map(int,row[0].removeprefix("bytes=").split("-"))) for row in s.calls["skew"][1:])
+    assert ranges[0][0]==0 and ranges[-1][1]==SIZE-1 and all(a[1]+1==b[0] for a,b in zip(ranges,ranges[1:])),ranges
+    ok('live tail reassignment with no overlapping requests')
     t=time.monotonic()
     call('ok','rate','--global-limit',str(SIZE),'--limit',str(SIZE*2))
     assert time.monotonic()-t>=.96

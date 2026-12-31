@@ -4,6 +4,7 @@ import GrabbitMedia
 
 public enum Group: String, CaseIterable, Codable, Sendable {
   case all = "All Downloads"
+  case torrent = "Torrents"
   case music = "Music"
   case archive = "Compressed"
   case video = "Videos"
@@ -16,11 +17,12 @@ public enum Group: String, CaseIterable, Codable, Sendable {
     unfinished = "Unfinished"
   case finished = "Finished"
   public static var categories: [Group] {
-    [.music, .archive, .video, .program, .document, .apk, .image]
+    [.torrent, .music, .archive, .video, .program, .document, .apk, .image]
   }
   public var icon: String {
     switch self {
     case .all: "square.stack"
+    case .torrent: "arrow.down.circle"
     case .music: "music.note"
     case .archive: "doc.zipper"
     case .video: "video"
@@ -94,7 +96,40 @@ public struct Item: Codable, Identifiable, Equatable, Sendable {
   public var scheduled: Bool?
   public var limitKB: Int?
   public var media: VideoChoice?
-  public var name: String { file.lastPathComponent }
+  public var transferDetail: String?
+  public var torrentName: String?
+  public var torrentState: String?
+  public var name: String { torrentName ?? file.lastPathComponent }
+  public var statusLabel: String { torrentState ?? stage.rawValue }
+  public static func megabytes(_ bytes: Int64) -> String {
+    String(format: "%.2f", Double(bytes) / 1_000_000)
+  }
+  public var transferLabel: String {
+    let percent = fraction.map { "\(min(stage == .downloading ? 99 : 100, Int(100 * $0)))% · " } ?? ""
+    let target = total.map { " / " + Self.megabytes($0) } ?? ""
+    return percent + Self.megabytes(bytes) + target + " MB"
+  }
+  // UI projection only. The torrent worker remains the only owner of its state.
+  @MainActor public init(swarm: Swarm) {
+    let r = swarm.row
+    id = r.id
+    file = swarm.folder
+    mime = "application/x-bittorrent"
+    group = .torrent
+    connections = 0
+    modified = swarm.added
+    torrentName = r.name
+    torrentState = r.label
+    bytes = max(0, r.done)
+    total = r.total > 0 ? r.total : nil
+    rate = Double(r.down)
+    if r.failed { stage = .failed; error = r.state }
+    else if r.state == "Complete" || r.state == "Seeding" { stage = .complete }
+    else if r.loading { stage = .connecting }
+    else if r.state == "Checking" { stage = .verifying }
+    else if r.running { stage = .downloading }
+    else { stage = .paused }
+  }
   public var part: URL { URL(fileURLWithPath: file.path + ".grabbit") }
   public var fraction: Double? {
     guard let total, total > 0 else { return nil }
@@ -135,7 +170,7 @@ public struct Item: Codable, Identifiable, Equatable, Sendable {
       switch field {
       case .name: return a.name.localizedStandardCompare(b.name) == .orderedAscending
       case .size: return (a.total ?? -1) < (b.total ?? -1)
-      case .status: return a.stage.rawValue < b.stage.rawValue
+      case .status: return a.statusLabel < b.statusLabel
       case .remaining: return (a.eta ?? Int.max) < (b.eta ?? Int.max)
       case .modified: return a.modified < b.modified
       }

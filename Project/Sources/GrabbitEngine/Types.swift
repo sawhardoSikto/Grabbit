@@ -67,7 +67,11 @@ public enum Phase: String, Sendable {
   case connecting, downloading, paused, merging, verifying, complete
 }
 public struct ProgressEvent: Sendable {
-  public init(phase: Phase, bytes: Int64, total: Int64?, bytesPerSecond: Double) {
+  public let detail: String?
+  public init(
+    phase: Phase, bytes: Int64, total: Int64?, bytesPerSecond: Double, detail: String? = nil
+  ) {
+    self.detail = detail
     self.phase = phase
     self.bytes = bytes
     self.total = total

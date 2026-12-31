@@ -29,7 +29,7 @@ git status --short
 ফাইলের তালিকায় README ও Project থাকবে। DMG, স্থানীয় বিল্ড, ব্যক্তিগত ফাইল বা সাইনিং কী থাকলে আগে সেগুলো বাদ দিন। পুশ করলে সোর্স কোড পাবলিক হবে।
 
 ```bash
-git commit -m "Add Grabbit 0.9.2 for macOS with setup guides and credits"
+git commit -m "Add Grabbit 0.9.4 for macOS with setup guides and credits"
 git push -u origin main
 ```
 
@@ -37,10 +37,10 @@ git push -u origin main
 
 ## ৩. নিজের তৈরি DMG আপলোড করুন
 
-1. DMG খুলে অ্যাপটির সংস্করণ মিলিয়ে নিন। নিচের উদাহরণ 0.9.2-এর জন্য। অন্য সংস্করণ হলে সেই সংস্করণের সঙ্গে ট্যাগ, সোর্স ও রিলিজের বিবরণ মিলিয়ে নিন।
+1. DMG খুলে অ্যাপটির সংস্করণ মিলিয়ে নিন। নিচের উদাহরণ 0.9.4-এর জন্য। অন্য সংস্করণ হলে সেই সংস্করণের সঙ্গে ট্যাগ, সোর্স ও রিলিজের বিবরণ মিলিয়ে নিন।
 2. নিজের Mac-এ থাকা DMG-এর একটি কপি তৈরি করুন। কপির নাম দিন **Grabbit.dmg**। Finder-এ **Get Info → Name & Extension** দেখে নিশ্চিত হোন নামটি যেন `Grabbit.dmg.dmg` না হয়।
-3. [নতুন রিলিজ ফর্ম](https://github.com/sawhardoSikto/Grabbit/releases/new) খুলুন। **Choose a tag** থেকে `v0.9.2` লিখে নতুন ট্যাগ তৈরি করুন। Target হিসেবে `main` রাখুন।
-4. Title দিন **Grabbit 0.9.2 for macOS**। [RELEASE-NOTES.md](RELEASE-NOTES.md) থেকে বর্ণনা কপি করুন। নিজের বিল্ডের সাইনিং ও নোটারাইজেশনের অবস্থা মিলিয়ে তারপর বর্ণনা দিন।
+3. [নতুন রিলিজ ফর্ম](https://github.com/sawhardoSikto/Grabbit/releases/new) খুলুন। **Choose a tag** থেকে `v0.9.4` লিখে নতুন ট্যাগ তৈরি করুন। Target হিসেবে `main` রাখুন।
+4. Title দিন **Grabbit 0.9.4 for macOS**। [RELEASE-NOTES.md](RELEASE-NOTES.md) থেকে বর্ণনা কপি করুন। নিজের বিল্ডের সাইনিং ও নোটারাইজেশনের অবস্থা মিলিয়ে তারপর বর্ণনা দিন।
 5. রিলিজের ফাইল আপলোড অংশে **Grabbit.dmg** টেনে দিন। আপলোড শেষ হওয়া পর্যন্ত অপেক্ষা করুন। **Set as latest release** নির্বাচন করুন। **Pre-release** বন্ধ রাখুন। **Publish release** চাপুন।
 6. [Releases](https://github.com/sawhardoSikto/Grabbit/releases)-এর **Assets**-এ DMG আছে কি না দেখুন। এরপর একটি প্রাইভেট ব্রাউজার উইন্ডোতে সরাসরি ডাউনলোড লিংক খুলে পরীক্ষা করুন।
 

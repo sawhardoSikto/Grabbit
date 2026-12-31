@@ -27,11 +27,21 @@ private struct Cell: View {
             Theme.muted)
         }.help(row.file.path)
       case .size:
-        Text(row.total == nil ? bytesLabel(row.bytes) + " received" : bytesLabel(row.total))
+        Text(
+          (row.media != nil && row.stage != .complete && row.total != nil ? "≈ " : "")
+            + bytesLabel(row.total)
+        )
+        .minimumScaleFactor(0.75)
+        .help(row.total.map { "\($0) bytes" } ?? "Unknown total")
       case .status:
         if row.stage == .downloading {
-          VStack(alignment: .leading, spacing: 5) {
-            Text(row.fraction.map { "\(Int(100*$0))%" } ?? bytesLabel(row.bytes))
+          VStack(alignment: .leading, spacing: 2) {
+            Text((row.torrentState == "Stalled" ? "Stalled · " : "") + row.transferLabel)
+              .font(Theme.font(12)).monospacedDigit().minimumScaleFactor(0.7).help(
+                row.transferLabel)
+            if let detail = row.transferDetail {
+              Text(detail).font(Theme.font(11)).foregroundStyle(Theme.gold)
+            }
             if let fraction = row.fraction {
               GeometryReader { geo in
                 Capsule().fill(Theme.track).overlay(alignment: .leading) {
@@ -44,7 +54,13 @@ private struct Cell: View {
           HStack(spacing: 5) {
             if row.stage == .paused { Image(systemName: "pause.circle") }
             if row.stage == .failed { Image(systemName: "exclamationmark.circle") }
-            Text(row.stage.rawValue)
+            VStack(alignment: .leading, spacing: 2) {
+              Text(row.statusLabel)
+              if row.bytes > 0 {
+                Text(Item.megabytes(row.bytes) + " MB").font(Theme.font(11)).foregroundStyle(
+                  Theme.muted)
+              }
+            }
           }.foregroundStyle(
             row.stage == .failed ? Theme.error : row.stage == .complete ? Theme.success : Theme.text
           )
@@ -131,7 +147,7 @@ struct FileTable: NSViewRepresentable {
   func makeCoordinator() -> Coordinator { Coordinator(desk, shell) }
   func makeNSView(context: Context) -> NSScrollView {
     let specs: [(Field?, CGFloat, CGFloat)] = [
-      (nil, 42, 42), (.name, 295, 150), (.size, 112, 82), (.status, 144, 103),
+      (nil, 42, 42), (.name, 295, 150), (.size, 112, 82), (.status, 206, 160),
       (.remaining, 113, 82), (.modified, 150, 116),
     ]
     let c = context.coordinator
@@ -220,10 +236,16 @@ struct FileTable: NSViewRepresentable {
     }
     @objc func doubleClick(_ sender: NSTableView) {
       guard rows.indices.contains(sender.clickedRow) else { return }
-      shell.open(rows[sender.clickedRow])
+      let row = rows[sender.clickedRow]
+      if row.group == .torrent {
+        shell.inspector = .content
+        desk.selected = [row.id]
+      } else {
+        shell.open(row)
+      }
     }
     func look() {
-      if desk.chosen.count == 1, let item = desk.chosen.first, item.stage == .complete {
+      if desk.selected.count == 1, let item = desk.chosen.first, item.stage == .complete {
         shell.quickLook(item)
       }
     }
@@ -238,7 +260,11 @@ struct FileTable: NSViewRepresentable {
         entry.representedObject = item.id.uuidString
         menu.addItem(entry)
       }
-      if desk.chosen.count == 1 {
+      if desk.selected.count == 1 && item.group == .torrent {
+        add("Show in Finder", 10)
+        add("Choose files", 11)
+        menu.addItem(.separator())
+      } else if desk.selected.count == 1 {
         if item.stage == .complete {
           add("Open", 1)
           add("Quick Look", 2)
@@ -251,17 +277,14 @@ struct FileTable: NSViewRepresentable {
         }
         menu.addItem(.separator())
       }
-      if desk.chosen.contains(where: { $0.stage.resumable }) { add("Resume", 7) }
-      if desk.chosen.contains(where: { $0.stage.busy }) {
-        add("Stop", 8)
-      } else {
-        add("Delete…", 9)
-      }
+      if shell.canResume { add("Resume", 7) }
+      if shell.canStop { add("Stop", 8) }
+      if shell.canDelete { add("Delete…", 9) }
       return menu
     }
     @objc private func command(_ entry: NSMenuItem) {
       guard let text = entry.representedObject as? String,
-        let row = desk.items.first(where: { $0.id.uuidString == text })
+        let row = rows.first(where: { $0.id.uuidString == text })
       else { return }
       switch entry.tag {
       case 1: shell.open(row)
@@ -270,9 +293,11 @@ struct FileTable: NSViewRepresentable {
       case 4: shell.panel = .details(row)
       case 5: shell.panel = .renew(row)
       case 6: shell.restart(row)
-      case 7: desk.resume(desk.selected)
-      case 8: desk.pause(desk.selected)
+      case 7: shell.resumeTransfers()
+      case 8: shell.pauseTransfers()
       case 9: shell.delete()
+      case 10: NSWorkspace.shared.activateFileViewerSelecting([row.file])
+      case 11: shell.inspector = .content
       default: break
       }
     }

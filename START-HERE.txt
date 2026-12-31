@@ -1,15 +1,29 @@
-Grabbit 0.9.2 • macOS 14+
+Grabbit 0.9.4 • Mac এবং iPhone সোর্স প্যাকেজ
 
-অ্যাপ ইনস্টল করতে
-https://github.com/sawhardoSikto/Grabbit/releases
-প্রকাশিত রিলিজের Assets থেকে Grabbit.dmg নামান। DMG খুলে Grabbit-কে Applications ফোল্ডারে টেনে দিন। কপি শেষ হলে ডিস্কটি Eject করে Applications থেকে অ্যাপ খুলুন। প্রথম রিলিজের আগে এখানে DMG পাওয়া যাবে না।
+Mac-এর নতুন ডাউনলোড ইঞ্জিন পেতে Make-DMG.command চালান। আগের এক্সটেনশনের জায়গায় নতুন লোগো আনতে Setup-Extension.command চালান। দুটো আলাদা কাজ।
 
-GitHub-এ প্রকাশ করতে
-প্রথমে GITHUB.md খুলুন। সোর্স পুশ করার পর Mac-এ আগে থেকে তৈরি DMG-এর একটি কপির নাম Grabbit.dmg রেখে রিলিজের Assets-এ আপলোড করুন। README-তে লিংক বসানো আছে। RELEASE-NOTES.md থেকে রিলিজের বর্ণনা নিতে পারেন।
+ভিডিও লোগো সেটআপ
+১। পুরো ZIP খুলুন। Setup-Extension.command ডাবল ক্লিক করুন। Finder-এ Chromium ফোল্ডারটি সিলেক্ট হবে।
+২। Ardia-র Extensions মেনু থেকে এক্সটেনশন ম্যানেজ করার পেজ খুলুন। Chrome-এ অ্যাড্রেস বারে chrome://extensions লিখুন।
+৩। আগের Grabbit Link Sender থাকলে শুধু সেই এক্সটেনশনটি Remove করুন। Developer mode চালু করে Load unpacked চাপুন।
+৪। Finder-এ দেখানো Chromium ফোল্ডারটি বাছুন। খুঁজে না পেলে ফোল্ডার বাছাইয়ের উইন্ডোতে ⇧⌘G চেপে নিচের লাইনটি পেস্ট করুন।
+~/Library/Application Support/Grabbit/Extensions/0.9.4/Chromium
+৫। ভিডিও ট্যাবে ⌘R চাপুন। সাইটের অনুমতি দিন। সমর্থিত ভিডিওর ওপরের ডান দিকের বাটন দুই সেকেন্ড পর ফিকে হয়। মাউস নিলে আবার দেখা যায়।
+৬। বাটন চাপলে ইনস্টল করা Grabbit অ্যাপ খুলতে অনুমতি দিন। না খুললে Copy link দিয়ে Grabbit-এ ⌘N চেপে পেস্ট করুন।
+Application Support-এর Chromium ফোল্ডারটি মুছবেন না। ডাউনলোড করা ZIP মুছলে এই কপির সমস্যা হবে না।
 
-ক্রেডিট
-Sawhardo Biswas Sikto — Developer
-Shanto Deb Nath — UI/UX Designer
+Mac অ্যাপ আপডেট করতে
+১। ডাউনলোড শেষ করুন বা পজ করুন। পুরোনো অ্যাপ Quit করুন। পুরোনো ডাউনলোড বা অ্যাপের ডেটা মুছবেন না।
+২। এই ফোল্ডারের Make-DMG.command ডাবল ক্লিক করুন। macOS 14+, Swift 6.1+, Apple developer tools, Python 3.9+ এবং ইন্টারনেট প্রয়োজন। সহায়ক প্রোগ্রাম বিল্ডের সময় নামবে।
+৩। সফল হলে Grabbit-0.9.4.dmg খুলে Grabbit.app-কে Applications ফোল্ডারে টেনে দিন। অ্যাপটি খুলুন। এই স্থানীয় বিল্ডটি Apple-এর notarization পায়নি।
+৪। সমস্যা হলে Project/Build/Builder.log দেখুন। বিস্তারিত BUILD.md-তে আছে।
 
-স্থানীয়ভাবে নতুন DMG বানাতে
-BUILD.md দেখুন। আগে থেকে তৈরি DMG প্রকাশ করতে এই ধাপের প্রয়োজন নেই।
+এক্সটেনশন সেটআপ একা Mac অ্যাপ আপডেট করে না। নতুন তালিকা, সাইজ এবং MP4 অপশনের জন্য নতুন অ্যাপ বিল্ড করুন।
+সব ডাউনলোড All Downloads-এ। Add torrent থেকে ফাইল বা ম্যাগনেট যোগ করুন। টরেন্ট সিলেক্ট করলে নিচে Content → Start পাবেন।
+ভিডিওর পাশে ≈ মানে মার্জের আগের স্ট্রিমের সাইজ। Unknown হলে সাইট নির্ভরযোগ্য সাইজ দেয়নি। Get Info-তে শেষ ফাইলের বাইট দেখুন।
+
+iPhone 0.3-এর জন্য iPhone/START-HERE.txt খুলুন। Photos বা Files-এর ভিডিও থেকে MP3 তৈরি করতে Convert a file to MP3 বেছে নিন। এই ZIP থেকে সরাসরি ফোনে অ্যাপ ইনস্টল হয় না।
+
+ভিডিওর Audio মেনুতে Original থাকলে সেটি আগে দেখাবে। ভাষা না জানালে Source audio দেখাবে। সার্ভার থেমে গেলে কিছু সময় অপেক্ষা লাগতে পারে। ভিডিওর শেষে প্রয়োজনে Finishing audio, Merging ও Verifying দেখাবে।
+
+iPhone-এ iOS 17+ দরকার। Mac-এ iPhone → Grabbit.xcodeproj খুলে iPhone/README.md অনুযায়ী Xcode দিয়ে ইনস্টল করুন। এরপর MP3 audio থেকে সরাসরি MP3 লিংক দিন। Share → Download with Grabbit → Save MP3 to Files দিয়েও চেষ্টা করতে পারেন। YouTube-এর পেজ লিংক MP3-তে কনভার্ট হবে না।

@@ -85,6 +85,7 @@ struct TorrentInspector: View {
         HStack(spacing: 16) {
           TorrentMeter(row: row).frame(maxWidth: 122)
           Rule(vertical: true).frame(height: 33)
+          metric("Down / Up", torrentRate(row.down) + " / " + torrentRate(row.up))
           metric("Received", bytesLabel(job.received))
           metric("Uploaded", bytesLabel(job.uploaded))
           metric("Seeds / Peers", "\(row.seeds) / \(row.peers)")

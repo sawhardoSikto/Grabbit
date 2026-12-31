@@ -2,7 +2,7 @@
   "name": "Grabbit Link Sender",
   "description": "Show a Download button on supported video pages and send a link for review in Grabbit on your Mac.",
   "manifest_version": 3,
-  "version": "0.8.3",
+  "version": "0.9.4",
   "permissions": [
     "activeTab",
     "contextMenus",
@@ -10,7 +10,13 @@
   ],
   "action": {
     "default_title": "Open Grabbit or copy link",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png",
+      "128": "icon-128.png"
+    }
   },
   "background": {
     "service_worker": "background.js"
@@ -31,5 +37,11 @@
       ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  }
 }

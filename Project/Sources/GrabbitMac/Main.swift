@@ -52,40 +52,29 @@ struct GroupView: View {
       #endif
     }
     CommandMenu("Tools") {
-      Button("Torrents") { shell.showingTorrents = true }.keyboardShortcut("2")
+      Button("Add torrent…") { shell.addMagnet() }.keyboardShortcut("2")
       ForEach(Tool.allCases.filter { $0 != .torrents }) { tool in
         Button(tool.rawValue + "…") { shell.panel = .tool(tool) }
       }
     }
     CommandMenu("Tasks") {
       if let desk = shell.desk {
-        if shell.showingTorrents {
-          Button("Add torrent…") { shell.chooseTorrentFile() }.keyboardShortcut(
-            "o", modifiers: [.command, .shift])
-          Button("Add magnet…") { shell.addMagnet() }.keyboardShortcut(
-            "m", modifiers: [.command, .shift])
-          Button("Start or resume") { shell.startSelected() }.keyboardShortcut("r").disabled(
-            !shell.selectedJobs.contains { $0.canStart })
-          Button("Pause") { shell.pauseSelected() }.keyboardShortcut(
-            "p", modifiers: [.command, .shift]
-          ).disabled(!shell.selectedJobs.contains { $0.active || $0.pendingStart })
-          Button("Remove…") { shell.removeSelected() }.keyboardShortcut(
-            .delete, modifiers: [.command]
-          ).disabled(shell.selectedJobs.isEmpty)
-        } else {
-          Button("Resume") { desk.resume(desk.selected) }.keyboardShortcut("r").disabled(
-            !desk.chosen.contains { $0.stage.resumable })
-          Button("Stop") { desk.pause(desk.selected) }.keyboardShortcut(
-            "p", modifiers: [.command, .shift]
-          ).disabled(!desk.chosen.contains { $0.stage.busy })
-        }
+        Button("Add torrent…") { shell.chooseTorrentFile() }.keyboardShortcut(
+          "o", modifiers: [.command, .shift])
+        Button("Add magnet…") { shell.addMagnet() }.keyboardShortcut(
+          "m", modifiers: [.command, .shift])
+        Button("Resume") { shell.resumeTransfers() }.keyboardShortcut("r").disabled(
+          !shell.canResume)
+        Button("Stop") { shell.pauseTransfers() }.keyboardShortcut(
+          "p", modifiers: [.command, .shift]
+        ).disabled(!shell.canStop)
         Button("Stop All") { shell.stopAll() }.keyboardShortcut(".", modifiers: [.command, .shift])
           .disabled(!desk.active && !shell.swarms.contains { $0.active || $0.pendingStart })
       }
     }
     CommandMenu("Downloads") {
-      if let desk = shell.desk, !shell.showingTorrents {
-        let row = desk.chosen.count == 1 ? desk.chosen.first : nil
+      if let desk = shell.desk {
+        let row = desk.selected.count == 1 ? desk.chosen.first : nil
         Button("Open") { if let row { shell.open(row) } }.keyboardShortcut("o").disabled(
           row?.stage != .complete)
         Button("Quick Look") { if let row { shell.quickLook(row) } }.keyboardShortcut("y").disabled(
@@ -101,7 +90,7 @@ struct GroupView: View {
         Button("Restart…") { if let row { shell.restart(row) } }.disabled(
           row?.stage.resumable != true || row?.media != nil)
         Button("Delete…") { shell.delete() }.keyboardShortcut(.delete, modifiers: [.command])
-          .disabled(desk.selected.isEmpty || desk.chosen.contains { $0.stage.busy })
+          .disabled(!shell.canDelete)
       }
     }
     CommandGroup(after: .sidebar) {
@@ -109,7 +98,6 @@ struct GroupView: View {
         .keyboardShortcut("s", modifiers: [.command, .control])
       Button("Find Download") { shell.focusSearch = true }.keyboardShortcut("f")
       Button("All Downloads") {
-        shell.showingTorrents = false
         shell.desk?.filter(.all)
       }.keyboardShortcut("1")
     }
@@ -127,38 +115,45 @@ struct MainView: View {
   @FocusState private var finding: Bool
   var body: some View {
     VStack(spacing: 0) {
-      if shell.showingTorrents {
-        TorrentPage(shell: shell)
-      } else {
-        GrabbitHeader(
-          shell: shell, placeholder: "Search in the list", search: $desk.search, finding: $finding
-        ) { Spacer() }
-        Rule()
-        HStack(spacing: 0) {
-          if shell.showSidebar {
-            SidePanel(shell: shell, desk: desk)
-            Rule(vertical: true)
-          }
-          VStack(spacing: 0) {
-            ToolbarView(shell: shell, desk: desk)
-            Rule()
-            if !shell.monitorOnline {
-              Label(
-                "Offline. Check your network and resume interrupted downloads.",
-                systemImage: "wifi.slash"
-              )
-              .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Theme.field)
-            }
-            ZStack {
-              FileTable(desk: desk, shell: shell, rows: desk.visible, selection: desk.selected)
-              if desk.visible.isEmpty {
-                EmptyList(desk: desk, shell: shell).padding(.top, 34)
-              }
-            }
-            Rule()
-            Footer(desk: desk, shell: shell)
-          }.frame(maxWidth: .infinity, maxHeight: .infinity)
+      GrabbitHeader(
+        shell: shell, placeholder: "Search in the list", search: $desk.search, finding: $finding
+      ) {
+        Spacer()
+        Button {
+          shell.addMagnet()
+        } label: {
+          Label("Add torrent", systemImage: "plus.circle")
+        }.buttonStyle(WarmButton()).help("Paste a magnet or open a .torrent file")
+      }
+      Rule()
+      HStack(spacing: 0) {
+        if shell.showSidebar {
+          SidePanel(shell: shell, desk: desk)
+          Rule(vertical: true)
         }
+        VStack(spacing: 0) {
+          ToolbarView(shell: shell, desk: desk)
+          Rule()
+          if !shell.monitorOnline {
+            Label(
+              "Offline. Check your network and resume interrupted downloads.",
+              systemImage: "wifi.slash"
+            )
+            .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Theme.field)
+          }
+          ZStack {
+            FileTable(desk: desk, shell: shell, rows: desk.visible, selection: desk.selected)
+            if desk.visible.isEmpty {
+              EmptyList(desk: desk, shell: shell).padding(.top, 34)
+            }
+          }
+          Rule()
+          if desk.selected.count == 1, let job = shell.selectedJobs.first {
+            TorrentInspector(shell: shell, job: job).id(job.id).frame(height: 226)
+            Rule()
+          }
+          Footer(desk: desk, shell: shell)
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
     .font(Theme.font()).foregroundStyle(Theme.text).tint(
@@ -187,7 +182,7 @@ struct MainView: View {
       hovering = $0
     }
     .onChange(of: shell.focusSearch) { _, focus in
-      if focus && !shell.showingTorrents {
+      if focus {
         finding = true
         shell.focusSearch = false
       }

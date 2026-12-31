@@ -7,19 +7,33 @@
   style.textContent=`
     .box {display:flex;flex-direction:column;align-items:flex-end;gap:6px;font:13px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:white}
     button {pointer-events:auto;cursor:pointer;color:inherit;border:0;font:inherit;border-radius:9px;padding:8px 11px;background:#39281f}
-    .main {font-weight:650;background:linear-gradient(108deg,#ffca88,#ff9553);box-shadow:0 2px 12px #0006;color:#2b170b;display:flex;align-items:center;gap:7px}
-    .main {opacity:1;transition:opacity 100ms ease-out}
+    .main {box-sizing:border-box;width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:14px;
+      border:1px solid #ffc08e69;background:linear-gradient(150deg,#533224f5,#1f130ff7 78%);
+      box-shadow:0 4px 13px #12070355,inset 0 1px #ffdeb71c;opacity:1;transition:opacity .1s ease-out,transform .16s ease-out}
+    .main svg {width:34px;height:34px;pointer-events:none}
+    .main:hover,.main:focus-visible {transform:translateY(-1px);border-color:#ffbd80}
     .main.dim:not(:hover):not(:focus-visible) {opacity:.15;transition-duration:260ms}
-    @media (prefers-reduced-motion:reduce) {.main {transition:none}}
-    .main span {font-size:18px;line-height:18px}
+    @media (prefers-reduced-motion:reduce) {.main {transition:none;transform:none}}
     button:focus-visible {outline:3px solid white} button:hover {filter:brightness(1.1)}
     aside {background:#211710f5;pointer-events:auto;border-radius:10px;padding:9px;box-shadow:0 2px 12px #0005;max-width:220px}
     p {margin:0 0 7px 0;line-height:1.4}
   `;
   const box=document.createElement('div'); box.className='box';
   const main=document.createElement('button'); main.className='main'; main.title='Review this video page in Grabbit';
-  const arrow=document.createElement('span');arrow.textContent='↓';arrow.setAttribute('aria-hidden','true');
-  main.append(arrow,'Download · Grabbit');
+  main.setAttribute('aria-label','Download with Grabbit');
+  const vector=(tag,attrs)=>{
+    const element=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for (const [key,value] of Object.entries(attrs)) element.setAttribute(key,value);
+    return element;
+  };
+  const mark=vector('svg',{viewBox:'100 100 824 824','aria-hidden':'true',fill:'none',
+    'stroke-linecap':'round','stroke-linejoin':'round'});
+  mark.append(vector('path',{d:'M260 560 A256 256 0 0 0 764 560',stroke:'#FF904A','stroke-width':89}),
+    vector('path',{d:'M512 234 V568 M393 447 L512 569 L631 447',stroke:'#FFC585','stroke-width':81}));
+  for (const [cx,cy,r] of [[241,478,34],[280,360,27],[354,275,20]]) {
+    mark.append(vector('circle',{cx,cy,r,fill:'#FF904A'}));
+  }
+  main.append(mark);
   const note=document.createElement('aside');note.hidden=true;
   const message=document.createElement('p');message.textContent='If Grabbit didn’t open, copy the link and paste it in Add URL.';
   const copy=document.createElement('button');copy.textContent='Copy link';

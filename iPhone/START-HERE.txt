@@ -1,0 +1,35 @@
+Grabbit for iPhone 0.3.0  •  প্রথমবার সেটআপ
+
+এটি iOS 17 বা পরের সংস্করণের জন্য Xcode প্রজেক্ট। প্রথমবার Mac লাগবে।
+ফোনে ZIP খুললে ইনস্টল হবে না। ব্যক্তিগত ব্যবহারে নিজের Apple Account দিয়ে সাইন করো।
+
+১। Mac App Store থেকে পুরো Xcode ইনস্টল করে একবার খোলো। iOS সাপোর্ট ইনস্টল করো।
+    Xcode → Settings → Accounts বা Apple Accounts → + থেকে Apple Account যোগ করো।
+২। আনজিপ করা Grabbit-iPhone ফোল্ডারটা স্থায়ী জায়গায় রাখো। START-iPhone.command খোলো।
+    এটি প্রথমবার নতুন Bundle ID বানিয়ে Xcode খুলবে। আবার একই ফোল্ডার থেকেই চালাবে।
+    পুরোনো iPhone বিল্ড আপডেট করতে চাইলে আগে README.md-র আপডেট অংশ পড়ো।
+৩। বামে নীল Grabbit প্রজেক্টে ক্লিক করো। মাঝের TARGETS থেকে Grabbit বেছে নাও।
+    Signing & Capabilities → Automatically manage signing চালু রাখো।
+    Team → তোমার নাম (Personal Team) বেছে নাও। GrabbitShare টার্গেটেও একই Team দাও।
+৪। কেবলে iPhone যুক্ত করো। আনলক করে Trust দাও। Xcode-এর ওপরে স্কিম Grabbit আর
+    ডিভাইস হিসেবে তোমার iPhone বেছে নাও। প্রথমবার pairing শেষ হতে সময় লাগতে পারে।
+৫। iPhone → Settings → Privacy & Security → Developer Mode চালু করো।
+    Restart হলে আনলক করে Turn On নিশ্চিত করো। অপশন না দেখলে আগে Xcode থেকে
+    ফোন বেছে Run করার চেষ্টা করো। Xcode → Window → Devices and Simulators-ও দেখো।
+৬। Xcode-এ ⌘R চাপো। Grabbit খুললে ইনস্টল হয়েছে। ফ্রি Team-এ ৭ দিন পরে
+    একই প্রজেক্ট আর একই Team দিয়ে আবার ⌘R করতে হবে। অ্যাপ মুছো না।
+
+প্রথম পরীক্ষা
+ফোনে অডিওসহ নিজের ৫ সেকেন্ডের একটি ভিডিও করো। Grabbit খুলে
+Convert a file to MP3 → Photos → ভিডিওটি বেছে নাও। Saved লেখা আসা পর্যন্ত অপেক্ষা করো।
+Files → Browse → On My iPhone → Grabbit থেকে MP3 চালাও।
+
+Share থেকে
+Photos → একটি ভিডিও → Share → অ্যাপ আইকনের সারির শেষে More → Download with Grabbit
+→ Save MP3 to Files → ফোল্ডার বেছে Save। এখানে যেখানে সেভ করবে সেখানেই ফাইল পাবে।
+
+সরাসরি লিংক
+Grabbit → MP3 audio → সরাসরি HTTPS MP3 বা MP4 লিংক পেস্ট করো → ↓ চাপো।
+YouTube বা Facebook-এর সাধারণ পেজ লিংক চলবে না। নিজের ভিডিও ফাইল থাকলে সেটি ব্যবহার করো।
+
+Shortcuts, অন্য সমস্যা ও পরীক্ষা সম্পর্কে জানতে README.md খোলো।

@@ -98,7 +98,7 @@ struct QueuePanel: View {
       Button("Apply") { desk.assign(desk.selected, lane: target, limitKB: limit) }
       Button("Resume") { desk.resume(desk.selected) }
       Button("Stop") { desk.pause(desk.selected) }
-    }.disabled(desk.selected.isEmpty)
+    }.disabled(desk.chosen.isEmpty)
     Text("0 means unlimited. Rate changes apply on the next start or resume.").font(Theme.font(12))
   }
 }

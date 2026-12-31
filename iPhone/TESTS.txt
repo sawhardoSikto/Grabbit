@@ -1,0 +1,16 @@
+iOS 17+ smoke test
+
+Run Verify.command on a Mac with the full Xcode installed. Select the Grabbit scheme in Xcode and launch it on an iPhone or simulator.
+1. Drag the supplied Tests/clip.mp4 into the simulator. This clip contains generated test video and silence.
+2. Share it to Download with Grabbit. Grant Add Only access. Confirm that the saved copy plays and has the original duration.
+3. Share a regular HTML page. Confirm the direct-link explanation appears and Photos has no new entry.
+4. Download a direct HTTPS file from your own server. Check the file length in Files and in the app. Repeat once to check that the first file remains intact.
+5. Try a second request during a transfer. Confirm that the current download continues. Stop it and retry.
+6. Run the Shortcuts action with a direct URL and confirm that it starts a download in the app.
+
+7. Use a direct HTTPS link to a permitted MP3. Repeat in MP3 audio mode, Share → Save MP3 to Files and the Save MP3 with Grabbit action. Check playback and destination.
+8. Use an HTML page in MP3 mode. Check that no misleading .mp3 file is created. Tests/Silence.mp3 is generated silence for local validation.
+9. In Files, save the included Tests/clip.mp4. Use Convert a file to MP3 → Files. Check clip.mp3 opens and has about 2 s of silence. Repeat and confirm the earlier file is intact.
+10. From Photos, share one short recording into Download with Grabbit. Save MP3 to Files, choose a location, then play the result. Cancel a second export.
+11. Use Save MP3 with Grabbit in Shortcuts with a direct HTTPS MP4 file URL. Confirm both the download and the encoding status before the file appears.
+12. Try an audio-free clip and verify that no empty MP3 remains. Cancel encoding a long clip and check that the input still exists.

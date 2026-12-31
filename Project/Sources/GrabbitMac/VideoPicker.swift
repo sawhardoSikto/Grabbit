@@ -35,7 +35,7 @@ struct VideoPicker: View {
             }
             Text(
               catalog.entries.isEmpty
-                ? "\(catalog.choices.count) formats" : "Choose a playlist item")
+                ? "\(catalog.choices.count) MP4 options" : "Choose a playlist item")
           }.font(Theme.font(12)).foregroundStyle(Theme.muted)
         }
         Spacer(minLength: 0)
@@ -68,15 +68,38 @@ struct VideoPicker: View {
     }
   }
 
+  private var languageChoices: [VideoChoice] {
+    var keys = Set<String>()
+    return catalog.choices.filter { keys.insert($0.audioKey).inserted }
+  }
+  private var selectedAudio: String { choice?.audioKey ?? catalog.choices.first?.audioKey ?? "" }
+  private var qualities: [VideoChoice] { catalog.choices.filter { $0.audioKey == selectedAudio } }
   private var formats: some View {
     VStack(alignment: .leading, spacing: 11) {
+      HStack {
+        if languageChoices.count > 1 {
+          Picker(
+            "Audio",
+            selection: Binding(
+              get: { selectedAudio },
+              set: { key in
+                let options = catalog.choices.filter { $0.audioKey == key }
+                choice = options.first(where: { $0.height == choice?.height }) ?? options.first
+              })
+          ) {
+            ForEach(languageChoices) { track in Text(track.languageLabel).tag(track.audioKey) }
+          }
+        } else if let track = choice {
+          Label(track.languageLabel, systemImage: "speaker.wave.2").foregroundStyle(Theme.gold)
+        }
+      }
       ScrollView {
         LazyVStack(spacing: 3) {
-          ForEach(catalog.choices) { format in
+          ForEach(qualities) { format in
             row(format)
           }
         }
-      }.frame(height: min(154, CGFloat(catalog.choices.count) * 36))
+      }.frame(height: min(154, CGFloat(qualities.count) * 36))
       HStack(spacing: 6) {
         TextField("File name", text: $fileName).textFieldStyle(.plain).modifier(InputSurface())
         Text("." + (choice?.ext ?? "")).foregroundStyle(Theme.muted)
@@ -89,10 +112,10 @@ struct VideoPicker: View {
         Button("Change…") { if let url = shell.pickFolder(folder) { folder = url } }.buttonStyle(
           WarmButton())
       }
-      Toggle("Remember my choice for video downloads", isOn: $remember)
+      Toggle("Remember resolution (prefer original audio each time)", isOn: $remember)
         .toggleStyle(.checkbox).font(Theme.font(13))
       Text(
-        "Sizes are estimates. Stopping a video discards its temporary streams. Resume starts the video again."
+        "Sizes show source tracks before merging. Unknown means the server gave no size. The saved MP4 may differ. Stopping restarts the transfer."
       )
       .font(Theme.font(12)).foregroundStyle(Theme.muted).fixedSize(
         horizontal: false, vertical: true)
@@ -111,7 +134,7 @@ struct VideoPicker: View {
         Text(format.ext.uppercased()).frame(width: 52, alignment: .leading)
         Text(format.codec).foregroundStyle(Theme.muted)
         Spacer(minLength: 1)
-        Text(format.estimated.map { "≈ " + bytesLabel($0) } ?? "—")
+        Text(format.estimated.map { "≈ " + bytesLabel($0) } ?? "Unknown")
       }.lineLimit(1).minimumScaleFactor(0.77).font(Theme.font(12))
         .padding(.horizontal, 8).frame(height: 33)
         .foregroundStyle(selected ? Theme.success : Theme.text)

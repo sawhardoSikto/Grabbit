@@ -62,11 +62,15 @@ public actor VideoEngine {
     guard
       let format = catalog.choices.first(where: {
         $0.mediaID == choice.mediaID && $0.id == choice.id && $0.height == choice.height
+          && $0.audioKey == choice.audioKey
       })
     else {
       throw DownloadError(
         "The video or selected format changed. Add the link again to review the available qualities."
       )
+    }
+    if let original = choice.estimated, let fresh = format.estimated, original != fresh {
+      throw DownloadError("The source size changed. Add the link again to review the updated MP4.")
     }
     if let estimate = format.estimated,
       let free = try fm.attributesOfFileSystem(forPath: parent.path)[.systemFreeSize] as? NSNumber,
@@ -75,36 +79,48 @@ public actor VideoEngine {
       throw DownloadError(
         "Insufficient space for the media and merged output. Choose a different folder.")
     }
-    var received: Int64 = 0
-    for (i, identifier) in format.ids.enumerated() {
-      try Task.checkCancellation()
-      let base = received
-      let filename = "stream\(i).bin"
-      let args =
-        tools.base + [
-          "--load-info-json", "-", "--no-simulate", "--no-playlist", "--no-overwrites",
-          "--no-continue",
-          "--abort-on-unavailable-fragments", "--downloader", "m3u8:native", "--fixup", "never",
-          "--quiet", "--newline", "--progress", "--progress-delta", "0.25",
-          "--progress-template",
-          "GB|%(progress.downloaded_bytes)s|%(progress.speed)s|%(progress.total_bytes)s",
-          "-f", identifier, "--output", filename,
-        ]
-      progress(
-        ProgressEvent(phase: .downloading, bytes: base, total: format.estimated, bytesPerSecond: 0))
-      _ = try await tools.run("yt-dlp", args, in: dir, input: json, timeout: 24 * 3600) { line in
-        let values = line.split(separator: "|")
-        guard values.count == 4, values.first == "GB", let count = Int64(values[1]), count >= 0,
-          count <= Int64.max - base
-        else { return }
-        let speed = Double(values[2]) ?? 0
-        progress(
-          ProgressEvent(
-            phase: .downloading, bytes: base + count,
-            total: format.estimated ?? (format.ids.count == 1 ? Int64(values[3]) : nil),
-            bytesPerSecond: speed.isFinite ? max(0, speed) : 0))
+    let meter = TrackProgress(
+      lengths: format.trackSizes ?? format.ids.map { _ in nil }, send: progress)
+    let received = try await withThrowingTaskGroup(of: Int64.self) { group in
+      for (i, identifier) in format.ids.enumerated() {
+        group.addTask {
+          try Task.checkCancellation()
+          let filename = "stream\(i).bin"
+          let args =
+            tools.base + [
+              "--load-info-json", "-", "--no-simulate", "--no-playlist", "--no-overwrites",
+              "--continue", "--fragment-retries", "3",
+              "--abort-on-unavailable-fragments", "--downloader", "m3u8:native", "--fixup", "never",
+              "--quiet", "--newline", "--progress", "--progress-delta", "0.25",
+              "--progress-template",
+              "GB|%(progress.downloaded_bytes)s|%(progress.speed)s|%(progress.total_bytes)s",
+              "-f", identifier, "--output", filename,
+            ]
+          meter.update(i, bytes: 0)
+          _ = try await tools.run("yt-dlp", args, in: dir, input: json, timeout: 24 * 3600) {
+            line in
+            let values = line.split(separator: "|")
+            guard values.count == 4, values.first == "GB", let count = Int64(values[1]), count >= 0,
+              count <= Int64.max / 4
+            else { return }
+            let speed = Double(values[2]) ?? 0
+            meter.update(i, bytes: count, speed: speed, total: Int64(values[3]))
+          }
+          let bytes = try regularBytes(dir.appendingPathComponent(filename))
+          if let tracks = format.expectedTracks, tracks.indices.contains(i),
+            let expected = tracks[i],
+            expected != bytes
+          {
+            throw DownloadError(
+              "Stream size changed or the transfer was incomplete. Review the link again.")
+          }
+          meter.update(i, bytes: bytes, done: true)
+          return bytes
+        }
       }
-      received += try regularBytes(dir.appendingPathComponent(filename))
+      var total: Int64 = 0
+      for try await n in group { total += n }
+      return total
     }
     try Task.checkCancellation()
     progress(ProgressEvent(phase: .merging, bytes: received, total: received, bytesPerSecond: 0))
@@ -117,7 +133,7 @@ public actor VideoEngine {
       args += ["-map", "0:v:0", "-map", format.ids.count == 2 ? "1:a:0" : "0:a:0?"]
     }
     args += ["-c", "copy", "-map_metadata", "-1", "-map_chapters", "-1"]
-    if format.ext == "mka" { args += ["-f", "matroska"] }
+    args += ["-f", "mp4"]
     args.append(output)
     _ = try await tools.run("ffmpeg", args, in: dir, timeout: 3600)
     progress(ProgressEvent(phase: .verifying, bytes: received, total: received, bytesPerSecond: 0))
@@ -125,7 +141,7 @@ public actor VideoEngine {
       "ffprobe",
       [
         "-v", "error", "-protocol_whitelist", "file", "-show_entries",
-        "stream=codec_type,width,height", "-of", "json", output,
+        "stream=codec_type,width,height:format=format_name", "-of", "json", output,
       ], in: dir)
     guard let info = try? JSONSerialization.jsonObject(with: check) as? [String: Any],
       let streams = info["streams"] as? [[String: Any]]
@@ -134,9 +150,16 @@ public actor VideoEngine {
     let hasAudio = streams.contains { $0["codec_type"] as? String == "audio" }
     guard
       format.audioOnly
-        ? (hasAudio && video == nil) : (video != nil && (format.audio == nil || hasAudio))
+        ? (hasAudio && video == nil) : (video != nil && (format.requiresAudio != true || hasAudio))
     else {
       throw DownloadError("Required audio or video is missing. Nothing was published.")
+    }
+    let container = (info["format"] as? [String: Any])?["format_name"] as? String
+    guard container?.split(separator: ",").contains("mp4") == true,
+      format.height == 0 || video?["height"] as? Int == format.height
+    else {
+      throw DownloadError(
+        "Output does not match the chosen MP4 resolution. Please inspect the link again.")
     }
     let staged = dir.appendingPathComponent(output)
     let count = try regularBytes(staged)

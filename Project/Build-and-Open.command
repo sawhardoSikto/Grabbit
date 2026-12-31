@@ -23,7 +23,7 @@ if [[ "${1:-}" == "--universal" ]]; then
   export MACOSX_DEPLOYMENT_TARGET=14.0
   for cpu in arm64 x86_64; do
     echo "Building GrabbitMac for $cpu with native SwiftPM…"
-    args=(-c release --build-system native --sdk "$sdk" --triple "$cpu-apple-macosx14.0")
+    args=(-c release --build-system native --scratch-path "$PWD/Build/Swift-0.9.4" --sdk "$sdk" --triple "$cpu-apple-macosx14.0")
     "$swift_tool" build "${args[@]}" --product GrabbitMac
     slice_dir="$("$swift_tool" build "${args[@]}" --show-bin-path)"
     [[ -x "$slice_dir/GrabbitMac" ]] || { echo "Missing $cpu executable in $slice_dir"; exit 1; }
@@ -43,8 +43,8 @@ if [[ "${1:-}" == "--universal" ]]; then
   "$lipo" -info "$executable"
   chmod 755 "$executable"
 else
-  "$swift_tool" build -c debug --product GrabbitMac
-  bin="$("$swift_tool" build -c debug --show-bin-path)"
+  "$swift_tool" build --build-system native --scratch-path "$PWD/Build/Swift-0.9.4" -c debug --product GrabbitMac
+  bin="$("$swift_tool" build --build-system native --scratch-path "$PWD/Build/Swift-0.9.4" -c debug --show-bin-path)"
   executable="$bin/GrabbitMac"
   [[ -x "$executable" ]] || { echo "GrabbitMac is missing from $bin"; exit 1; }
 fi
@@ -52,7 +52,7 @@ app="$work/Grabbit.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$work/Grabbit.iconset"
 cp Torrent/worker.py "$app/Contents/Resources/"
 if [[ "${GRABBIT_PORTABLE:-0}" == 1 ]]; then
-  /usr/bin/python3 -I -B Mac/Bundle.py "$app"
+  "${GRABBIT_PYTHON:-/usr/bin/python3}" -I -B Mac/Bundle.py "$app"
 else
   cp Torrent/wheels.json Mac/{PrepareMedia.sh,BuildFFmpeg.sh} "$app/Contents/Resources/"
   /bin/bash Mac/PrepareMedia.sh "$app/Contents/Resources/Media.sha256"
@@ -69,7 +69,7 @@ done
 /usr/bin/plutil -lint "$app/Contents/Info.plist"
 if [[ "${GRABBIT_SPARKLE:-0}" == 1 ]]; then
   [[ "${FEED_URL:-}" == https://* && -n "${ED_PUBLIC_KEY:-}" && -n "${DEVELOPER_ID:-}" ]] || exit 1
-  fw="$(find "$PWD/.build/artifacts" -type d -name Sparkle.framework -print -quit)"
+  fw="$(find "$PWD/Build/Swift-0.9.4/artifacts" -type d -name Sparkle.framework -print -quit)"
   [[ -d "$fw" ]] || { echo "Sparkle framework not found";exit 1; }
   mkdir -p "$app/Contents/Frameworks"
   dest="$app/Contents/Frameworks/Sparkle.framework"

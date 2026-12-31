@@ -9,6 +9,10 @@ codesign --force -s - "$dest/GrabbitHost"
 /usr/bin/python3 -I Browsers/register.py "$dest/GrabbitHost" "$@"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$PWD/Build/Grabbit.app"
 if [[ "${1:-}" == --chrome-only ]]; then
+  if [[ -f ../Setup-Extension.command ]]; then
+    /bin/bash ../Setup-Extension.command
+    exit 0
+  fi
   open -R "$PWD/Browsers/Chromium"
   echo "Open chrome://extensions, enable Developer mode and click Load unpacked."
   echo "Select the whole folder $PWD/Browsers/Chromium"

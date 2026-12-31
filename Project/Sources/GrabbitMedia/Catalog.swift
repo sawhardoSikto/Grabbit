@@ -5,8 +5,10 @@ public enum LinkKind {
   public static func video(_ url: URL) -> Bool {
     let host = (url.host ?? "").lowercased()
     let path = url.path.lowercased()
-    if ["mpd", "m3u8"].contains(url.pathExtension.lowercased()) { return true }
-    if ["mp4", "mov", "mkv", "webm", "mp3", "zip", "pdf"].contains(url.pathExtension.lowercased()) {
+    if ["mpd", "m3u8", "mov", "mkv", "webm", "m4v", "ts"].contains(url.pathExtension.lowercased()) {
+      return true
+    }
+    if ["mp4", "mp3", "zip", "pdf"].contains(url.pathExtension.lowercased()) {
       return false
     }
     func isSite(_ root: String) -> Bool { host == root || host.hasSuffix("." + root) }
@@ -32,6 +34,18 @@ public struct VideoChoice: Identifiable, Codable, Sendable, Equatable {
   public let codec: String
   public let estimated: Int64?
   public let height: Int
+  // These optional fields keep old history records readable.
+  public let trackSizes: [Int64?]?
+  public let expectedTracks: [Int64?]?
+  public let requiresAudio: Bool?
+  public let language: String?
+  public let audioRole: String?
+  public var languageLabel: String {
+    let name = language.flatMap { Locale.current.localizedString(forIdentifier: $0) ?? $0 }
+    let parts = [name, audioRole].compactMap { $0 }
+    return parts.isEmpty ? "Source audio" : parts.joined(separator: " · ")
+  }
+  public var audioKey: String { (language ?? "") + "|" + (audioRole ?? "") }
   public var id: String { "\(audioOnly ? "a":"v")/\(video ?? "")/\(audio ?? "")/\(ext)" }
   public var preference: String { "\(audioOnly ? "audio":label)|\(ext)" }
   public var ids: [String] { [video, audio].compactMap { $0 } }
@@ -77,9 +91,21 @@ private struct Track {
   let height: Int
   let size: Int64?
   let quality: Double
+  let direct: Bool
+  let language: String?
+  let role: String?
+  let priority: Int
+  let preference: Int
+  var soundKey: String { (language ?? "") + "|" + (role ?? "") }
+  func preferred(to other: Track) -> Bool {
+    if priority != other.priority { return priority > other.priority }
+    if preference != other.preference { return preference > other.preference }
+    if quality != other.quality { return quality > other.quality }
+    return id < other.id
+  }
   var onlyAudio: Bool { v == "none" && a != "none" }
-  var isAAC: Bool { a?.hasPrefix("mp4a") == true || a == "aac" || ext == "m4a" }
-  init?(_ f: Object, duration: Int?) {
+  var isAAC: Bool { a?.hasPrefix("mp4a") == true || a == "aac" || (a == nil && ext == "m4a") }
+  init?(_ f: Object, original: String?) {
     guard let id = f["format_id"] as? String, !id.isEmpty, id.utf8.count <= 160,
       id.utf8.allSatisfy({
         (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
@@ -91,8 +117,35 @@ private struct Track {
       ["https", "http", "http_dash_segments", "m3u8_native", "m3u8"].contains(proto),
       link(f["url"]) != nil, (f["has_drm"] as? Bool) != true
     else { return nil }
+    let tag = (f["language"] as? String)?.lowercased().replacingOccurrences(of: "_", with: "-")
+    language = tag.flatMap { $0.isEmpty || $0 == "und" || $0.count > 32 ? nil : $0 }
+    let note = ["format_note", "format", "audio_track"].compactMap { f[$0] as? String }.joined(
+      separator: " "
+    ).lowercased()
+    preference = (f["language_preference"] as? NSNumber)?.intValue ?? -1
+    if note.contains("descriptive") || note.contains("audio description")
+      || tag?.hasSuffix("-desc") == true
+    {
+      role = "Audio description"
+      priority = -2
+    } else if note.contains("dubbed") || note.contains("auto-dub") || note.contains("dub audio") {
+      role = "Dubbed"
+      priority = -1
+    } else if note.contains("original") || f["is_original"] as? Bool == true
+      || (original != nil && language == original)
+    {
+      role = "Original"
+      priority = 3
+    } else if note.contains("default") {
+      role = "Default"
+      priority = 1
+    } else {
+      role = nil
+      priority = 0
+    }
     self.id = id
     self.ext = ext
+    direct = proto == "https" || proto == "http"
     v = f["vcodec"] as? String
     a = f["acodec"] as? String
     guard v != "none" || a != "none" else { return nil }
@@ -100,13 +153,8 @@ private struct Track {
     height = value(f["height"]) ?? 0
     let bitrate = (f["tbr"] as? NSNumber)?.doubleValue ?? 0
     quality = bitrate.isFinite ? bitrate : 0
-    if let bytes = value(f["filesize"]) ?? value(f["filesize_approx"]) {
-      size = Int64(bytes)
-    } else if let duration, quality > 0, quality * Double(duration) < 1e13 {
-      size = Int64(quality * 125 * Double(duration))
-    } else {
-      size = nil
-    }
+    // Only declared stream sizes have a defensible byte count. HLS tbr is often peak bandwidth.
+    size = value(f["filesize"]).map { Int64($0) }
   }
 }
 extension Catalog {
@@ -142,60 +190,92 @@ extension Catalog {
     guard let mediaID = raw["id"] as? String, !mediaID.isEmpty, mediaID.utf8.count <= 512 else {
       throw DownloadError("This link does not identify a single video.")
     }
+    let original = (raw["original_language"] as? String)?.lowercased().replacingOccurrences(
+      of: "_", with: "-")
     let tracks = ((raw["formats"] as? [Object]) ?? [raw]).compactMap {
-      Track($0, duration: duration)
+      Track($0, original: original)
     }
-    let audio = tracks.filter(\.onlyAudio).sorted { $0.quality > $1.quality }
-    let videos = tracks.filter { !$0.onlyAudio }.sorted { l, r in
+    var audioKeys = Set<String>()
+    let audio = tracks.filter { $0.onlyAudio && $0.isAAC }
+      .sorted { $0.preferred(to: $1) }.filter { audioKeys.insert($0.soundKey).inserted }
+    let soundSources = tracks.filter { $0.a != "none" }
+    let hasOriginal = soundSources.contains { $0.priority == 3 }
+    let videos = tracks.filter { t in
+      guard !t.onlyAudio, ["mp4", "mov", "ts", "mkv", "webm"].contains(t.ext) else { return false }
+      let codec = t.v?.lowercased() ?? ""
+      let known = [
+        "avc", "h264", "hevc", "hvc", "hev", "h265", "av01", "av1", "vp9", "vp09", "mp4v",
+      ].contains { codec.hasPrefix($0) }
+      guard known || (codec.isEmpty && ["mp4", "mov", "ts"].contains(t.ext)) else { return false }
+      if t.a == "none" {
+        return !audio.isEmpty
+          || !tracks.contains { $0.onlyAudio || ($0.v != "none" && $0.a != "none") }
+      }
+      return t.isAAC || (t.a == nil && ["mp4", "mov", "ts"].contains(t.ext))
+    }.sorted { l, r in
       if l.height != r.height { return l.height > r.height }
       if (l.ext == "mp4") != (r.ext == "mp4") { return l.ext == "mp4" }
       if (l.v?.hasPrefix("avc") == true) != (r.v?.hasPrefix("avc") == true) {
         return l.v?.hasPrefix("avc") == true
       }
+      if (l.size != nil) != (r.size != nil) { return l.size != nil }
       return l.quality > r.quality
     }
-    var result: [VideoChoice] = []
+    var ranked: [(VideoChoice, Track)] = []
     var seen = Set<String>()
     for v in videos {
       let separate = v.a == "none"
-      let companion: Track? =
-        separate
-        ? (audio.first(where: { v.ext == "mp4" ? $0.isAAC : $0.ext == "webm" }) ?? audio.first)
-        : nil
-      if separate && companion == nil && videos.contains(where: { $0.a != "none" }) { continue }
-      let ext =
-        (v.ext == "mp4" || v.ext == "mov") && (companion?.isAAC ?? true)
-        ? "mp4" : (v.ext == "webm" && (companion?.ext ?? "webm") == "webm" ? "webm" : "mkv")
-      let dims = v.width > 0 && v.height > 0 ? "\(v.width)×\(v.height)" : ""
-      let shortSide = v.width > 0 && v.height > 0 ? min(v.width, v.height) : v.height
-      let quality =
-        shortSide > 0
-        ? "\(shortSide)p"
-        : (["hd", "sd"].contains(v.id.lowercased()) ? v.id.uppercased() : "Original")
-      let label = quality + (separate && companion == nil ? " • silent" : "")
-      if !seen.insert(label + "-" + ext + "-" + dims).inserted { continue }
-      var estimate = v.size
-      if let companion { estimate = v.size.flatMap { n in companion.size.map { n + $0 } } }
-      result.append(
-        VideoChoice(
-          mediaID: mediaID, video: v.id, audio: companion?.id, audioOnly: false, ext: ext,
-          label: label, dimensions: dims,
-          codec: v.v?.components(separatedBy: ".").first ?? "", estimated: estimate,
-          height: v.height))
+      let companions: [Track?] = separate && !audio.isEmpty ? audio.map { Optional($0) } : [nil]
+      for companion in companions {
+        let sound = companion ?? v
+        let ext = "mp4"
+        let dims = v.width > 0 && v.height > 0 ? "\(v.width)×\(v.height)" : ""
+        let shortSide = v.width > 0 && v.height > 0 ? min(v.width, v.height) : v.height
+        let quality =
+          shortSide > 0
+          ? "\(shortSide)p"
+          : (["hd", "sd"].contains(v.id.lowercased()) ? v.id.uppercased() : "Original")
+        let label = quality + (separate && companion == nil ? " • silent" : "")
+        let key = [label, ext, dims, sound.soundKey].joined(separator: "/")
+        if !seen.insert(key).inserted { continue }
+        var estimate = v.size
+        if let companion { estimate = v.size.flatMap { n in companion.size.map { n + $0 } } }
+        ranked.append(
+          (
+            VideoChoice(
+              mediaID: mediaID, video: v.id, audio: companion?.id, audioOnly: false, ext: ext,
+              label: label, dimensions: dims,
+              codec: v.v?.components(separatedBy: ".").first ?? "", estimated: estimate,
+              height: v.height,
+              trackSizes: ([v] + [companion].compactMap { $0 }).map { $0.size },
+              expectedTracks: ([v] + [companion].compactMap { $0 }).map {
+                $0.direct ? $0.size : nil
+              },
+              requiresAudio: companion != nil || (v.a != nil && v.a != "none"),
+              language: sound.language, audioRole: sound.role), sound
+          ))
+      }
     }
-    if let a = audio.first(where: { $0.isAAC }) ?? audio.first
-      ?? videos.last(where: { $0.a != "none" })
-    {
-      let ext = a.isAAC || (a.ext == "mp4" && a.a == nil) ? "m4a" : (a.a == "opus" ? "opus" : "mka")
-      result.append(
-        VideoChoice(
-          mediaID: mediaID, video: nil, audio: a.id, audioOnly: true, ext: ext, label: "Audio only",
-          dimensions: "",
-          codec: a.a?.components(separatedBy: ".").first ?? "",
-          estimated: a.onlyAudio ? a.size : nil, height: 0))
+    // Keep all available resolutions together for each language. Never let bitrate pick a dub.
+    let groups = Dictionary(grouping: ranked, by: { $0.0.audioKey })
+    let ordered = groups.keys.sorted { lhs, rhs in
+      guard let a = groups[lhs]?.first?.1, let b = groups[rhs]?.first?.1 else { return lhs < rhs }
+      if a.priority != b.priority { return a.priority > b.priority }
+      if a.preference != b.preference { return a.preference > b.preference }
+      if (a.language == nil) != (b.language == nil) { return a.language != nil }
+      return lhs < rhs
+    }
+    var result = ordered.flatMap { key in (groups[key] ?? []).map { $0.0 } }
+    if hasOriginal && !result.contains(where: { $0.audioRole == "Original" }) {
+      throw DownloadError(
+        "The original audio isn’t available in an MP4-compatible format. No dubbed track was selected."
+      )
+    }
+    if result.first?.audioRole == "Dubbed" || result.first?.audioRole == "Audio description" {
+      result = result.filter { $0.audioRole != "Dubbed" && $0.audioRole != "Audio description" }
     }
     guard !result.isEmpty else {
-      throw DownloadError("No supported, unprotected video or audio streams were found.")
+      throw DownloadError("No compatible MP4 video was found. Try another permitted video link.")
     }
     return Catalog(title: title, thumbnail: thumb, duration: duration, choices: result, entries: [])
   }
